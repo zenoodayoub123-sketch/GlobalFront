@@ -1,0 +1,104 @@
+name: Build Web
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+env:
+  UNITY_VERSION: 6000.3.25f1
+  UNITY_IMAGE: unityci/editor:ubuntu-6000.3.25f1-webgl-3
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          docker image prune -af
+          df -h /
+
+      - uses: actions/checkout@v5
+
+      - name: Arrange flat files into a Unity project
+        run: |
+          mkdir -p project/Assets/Scripts project/Assets/Editor project/Packages project/ProjectSettings
+          cp *.cs project/Assets/Scripts/
+          mv project/Assets/Scripts/BuildScript.cs project/Assets/Editor/
+          echo "m_EditorVersion: $UNITY_VERSION" > project/ProjectSettings/ProjectVersion.txt
+          echo '{"dependencies":{"com.unity.modules.imgui":"1.0.0"}}' > project/Packages/manifest.json
+
+      - name: Restore engine from cache
+        id: engine
+        uses: actions/cache/restore@v5
+        with:
+          path: unity-image.tar.zst
+          key: engine-${{ env.UNITY_VERSION }}-webgl-v1
+
+      - name: Load cached engine
+        if: steps.engine.outputs.cache-hit == 'true'
+        run: |
+          zstd -dc unity-image.tar.zst | docker load
+          rm unity-image.tar.zst
+
+      - name: Download engine (first time only)
+        if: steps.engine.outputs.cache-hit != 'true'
+        run: |
+          docker pull "$UNITY_IMAGE"
+          docker save "$UNITY_IMAGE" | zstd -T0 -3 -o unity-image.tar.zst
+          ls -lh unity-image.tar.zst
+
+      - name: Save engine to cache
+        if: steps.engine.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v5
+        with:
+          path: unity-image.tar.zst
+          key: engine-${{ env.UNITY_VERSION }}-webgl-v1
+
+      - name: Remove archive
+        run: rm -f unity-image.tar.zst
+
+      - name: Cache Unity Library
+        uses: actions/cache@v5
+        with:
+          path: project/Library
+          key: library-webgl-${{ env.UNITY_VERSION }}-${{ github.sha }}
+          restore-keys: library-webgl-${{ env.UNITY_VERSION }}-
+
+      - name: Build APK
+        uses: game-ci/unity-builder@v4
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          projectPath: project
+          unityVersion: ${{ env.UNITY_VERSION }}
+          customImage: ${{ env.UNITY_IMAGE }}
+          targetPlatform: WebGL
+          buildMethod: BuildScript.Build
+          versioning: None
+          allowDirtyBuild: true
+
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: build/WebGL/WebGL
+
+  deploy:
+    needs: web
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
+      - id: pages
+        uses: actions/deploy-pages@v4
