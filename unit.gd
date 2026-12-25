@@ -99,7 +99,7 @@ func _process(delta: float) -> void:
 		var bonus := 3.0 if kind == "rocket" and "kind" in enemy and enemy.kind == "tank" else 1.0
 		Combat.shoot(self, enemy, stats.damage * bonus)
 		cooldown = stats.reload
-	if path.is_empty():
+	if path.is_empty() or (team == 1 and cooldown > 0.0):
 		return
 	var flat := Vector3(position.x, 0, position.z)
 	var next := path[0]

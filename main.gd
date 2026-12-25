@@ -2,6 +2,7 @@ extends Node3D
 
 const CameraRig = preload("res://camera.gd")
 const Units = preload("res://units.gd")
+const Ai = preload("res://ai.gd")
 const Buildings = preload("res://buildings.gd")
 
 func _ready() -> void:
@@ -19,6 +20,11 @@ func _ready() -> void:
 	units.builder = buildings
 	buildings.army = units
 	add_child(buildings)
+	var ai := Ai.new()
+	ai.army = units
+	ai.builder = buildings
+	units.ai = ai
+	add_child(ai)
 
 func _build_map() -> void:
 	_box(0, 0, 100, 100, 0.0, Color(0.27, 0.42, 0.22))

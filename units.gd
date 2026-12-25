@@ -4,6 +4,7 @@ const Unit = preload("res://unit.gd")
 
 var camera
 var builder
+var ai
 var units: Array = []
 var selected: Array = []
 var button: Label
@@ -32,7 +33,7 @@ func _ready() -> void:
 	camera.box_changed.connect(_on_box_changed)
 	camera.box_done.connect(_on_box_done)
 
-func spawn(kind: String, team: int, at: Vector3) -> void:
+func spawn(kind: String, team: int, at: Vector3) -> Node3D:
 	var unit := Unit.new()
 	unit.kind = kind
 	unit.team = team
@@ -40,6 +41,7 @@ func spawn(kind: String, team: int, at: Vector3) -> void:
 	add_child(unit)
 	if team == 0:
 		units.append(unit)
+	return unit
 
 func _process(_delta: float) -> void:
 	units = units.filter(func(u): return is_instance_valid(u))
@@ -58,6 +60,8 @@ func _on_tap(screen: Vector2) -> void:
 	if button.get_global_rect().has_point(screen):
 		camera.select_mode = not camera.select_mode
 		_update_button()
+		return
+	if ai.handle_tap(screen):
 		return
 	if builder.handle_tap(screen):
 		return
