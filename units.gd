@@ -3,6 +3,7 @@ extends Node3D
 const Unit = preload("res://unit.gd")
 
 var camera
+var builder
 var units: Array = []
 var selected: Array = []
 var button: Label
@@ -47,6 +48,8 @@ func _on_tap(screen: Vector2) -> void:
 	if button.get_global_rect().has_point(screen):
 		camera.select_mode = not camera.select_mode
 		_update_button()
+		return
+	if builder.handle_tap(screen):
 		return
 	var best = null
 	var best_distance := 45.0

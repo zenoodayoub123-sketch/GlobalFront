@@ -2,6 +2,7 @@ extends Node3D
 
 const CameraRig = preload("res://camera.gd")
 const Units = preload("res://units.gd")
+const Buildings = preload("res://buildings.gd")
 
 func _ready() -> void:
 	_build_map()
@@ -13,6 +14,10 @@ func _ready() -> void:
 	var units := Units.new()
 	units.camera = camera
 	add_child(units)
+	var buildings := Buildings.new()
+	buildings.camera = camera
+	units.builder = buildings
+	add_child(buildings)
 
 func _build_map() -> void:
 	_box(0, 0, 100, 100, 0.0, Color(0.27, 0.42, 0.22))
