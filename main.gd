@@ -1,0 +1,39 @@
+extends Node3D
+
+const CameraRig = preload("res://camera.gd")
+
+func _ready() -> void:
+	_build_map()
+	var light := DirectionalLight3D.new()
+	light.rotation_degrees = Vector3(-55, 30, 0)
+	add_child(light)
+	add_child(CameraRig.new())
+	var ui := CanvasLayer.new()
+	var title := Label.new()
+	title.text = "GLOBAL FRONT - Stage 1"
+	title.position = Vector2(20, 12)
+	title.add_theme_font_size_override("font_size", 24)
+	ui.add_child(title)
+	add_child(ui)
+
+func _build_map() -> void:
+	_box(0, 0, 100, 100, 0.0, Color(0.27, 0.42, 0.22))
+	_box(0, 0, 100, 8, 0.05, Color(0.18, 0.38, 0.62))      # river
+	for x in [-26, 26]:                                     # bridges
+		_box(x, 0, 8, 10, 0.3, Color(0.45, 0.42, 0.38))
+	_box(-34, 34, 16, 16, 0.2, Color(0.25, 0.35, 0.75))    # player base
+	_box(34, -34, 16, 16, 0.2, Color(0.72, 0.25, 0.22))    # enemy base
+	_box(-36, -26, 8, 8, 1.0, Color(0.85, 0.70, 0.20))     # metal
+	_box(36, 26, 8, 8, 1.0, Color(0.85, 0.70, 0.20))
+
+# x/z is the center, top is the height of the upper face
+func _box(x: float, z: float, width: float, depth: float, top: float, color: Color) -> void:
+	var mesh := BoxMesh.new()
+	mesh.size = Vector3(width, 1, depth)
+	var material := StandardMaterial3D.new()
+	material.albedo_color = color
+	mesh.material = material
+	var node := MeshInstance3D.new()
+	node.mesh = mesh
+	node.position = Vector3(x, top - 0.5, z)
+	add_child(node)
