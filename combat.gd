@@ -1,0 +1,44 @@
+extends RefCounted
+
+static func material(color: Color, unshaded := false) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = color
+	if unshaded:
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	return m
+
+static func health_bar(parent: Node3D, height: float, team: int) -> MeshInstance3D:
+	var mesh := BoxMesh.new()
+	mesh.size = Vector3(2.0, 0.2, 0.2)
+	mesh.material = material(Color.GREEN if team == 0 else Color.RED, true)
+	var bar := MeshInstance3D.new()
+	bar.mesh = mesh
+	bar.position.y = height
+	parent.add_child(bar)
+	return bar
+
+static func distance(a: Node3D, b: Node3D) -> float:
+	return Vector2(a.position.x - b.position.x, a.position.z - b.position.z).length() - b.radius
+
+static func nearest(from: Node3D, reach: float) -> Node3D:
+	var best: Node3D = null
+	for other in from.get_tree().get_nodes_in_group("combat"):
+		if other.team != from.team:
+			var d := distance(from, other)
+			if d <= reach:
+				best = other
+				reach = d
+	return best
+
+static func shoot(from: Node3D, to: Node3D, damage: float) -> void:
+	var a := from.position + Vector3(0, 1.2, 0)
+	var b := to.position + Vector3(0, 0.8, 0)
+	var mesh := BoxMesh.new()
+	mesh.size = Vector3(0.12, 0.12, maxf(a.distance_to(b), 0.1))
+	mesh.material = material(Color(1.0, 0.9, 0.4), true)
+	var line := MeshInstance3D.new()
+	line.mesh = mesh
+	from.get_parent().add_child(line)
+	line.look_at_from_position((a + b) / 2.0, b)
+	from.get_tree().create_timer(0.08).timeout.connect(line.queue_free)
+	to.take_damage(damage)

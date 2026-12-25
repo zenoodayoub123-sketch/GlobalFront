@@ -17,6 +17,7 @@ func _ready() -> void:
 	var buildings := Buildings.new()
 	buildings.camera = camera
 	units.builder = buildings
+	buildings.army = units
 	add_child(buildings)
 
 func _build_map() -> void:

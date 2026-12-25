@@ -10,11 +10,8 @@ var button: Label
 var box: ColorRect
 
 func _ready() -> void:
-	for i in 8:
-		var unit := Unit.new()
-		unit.position = Vector3(-36 + (i % 4) * 4, 0.2, 24 + int(i / 4.0) * 4)
-		add_child(unit)
-		units.append(unit)
+	for i in 3:
+		spawn("tank", 0, Vector3(-36 + i * 4, 0.2, 24))
 	var ui := CanvasLayer.new()
 	add_child(ui)
 	box = ColorRect.new()
@@ -34,6 +31,19 @@ func _ready() -> void:
 	camera.tapped.connect(_on_tap)
 	camera.box_changed.connect(_on_box_changed)
 	camera.box_done.connect(_on_box_done)
+
+func spawn(kind: String, team: int, at: Vector3) -> void:
+	var unit := Unit.new()
+	unit.kind = kind
+	unit.team = team
+	unit.position = at
+	add_child(unit)
+	if team == 0:
+		units.append(unit)
+
+func _process(_delta: float) -> void:
+	units = units.filter(func(u): return is_instance_valid(u))
+	selected = selected.filter(func(u): return is_instance_valid(u))
 
 func _update_button() -> void:
 	button.text = "SELECT: ON" if camera.select_mode else "SELECT: OFF"
@@ -61,6 +71,11 @@ func _on_tap(screen: Vector2) -> void:
 	if best != null:
 		_select([best])
 		return
+	for other in get_tree().get_nodes_in_group("combat"):
+		if other.team == 1 and camera.unproject_position(other.position).distance_to(screen) < 55.0:
+			for unit in selected:
+				unit.attack(other)
+			return
 	var hit = Plane(Vector3.UP, 0).intersects_ray(camera.project_ray_origin(screen), camera.project_ray_normal(screen))
 	if hit == null or selected.is_empty():
 		return
