@@ -1,20 +1,18 @@
 extends Node3D
 
 const CameraRig = preload("res://camera.gd")
+const Units = preload("res://units.gd")
 
 func _ready() -> void:
 	_build_map()
 	var light := DirectionalLight3D.new()
 	light.rotation_degrees = Vector3(-55, 30, 0)
 	add_child(light)
-	add_child(CameraRig.new())
-	var ui := CanvasLayer.new()
-	var title := Label.new()
-	title.text = "GLOBAL FRONT - Stage 1"
-	title.position = Vector2(20, 12)
-	title.add_theme_font_size_override("font_size", 24)
-	ui.add_child(title)
-	add_child(ui)
+	var camera := CameraRig.new()
+	add_child(camera)
+	var units := Units.new()
+	units.camera = camera
+	add_child(units)
 
 func _build_map() -> void:
 	_box(0, 0, 100, 100, 0.0, Color(0.27, 0.42, 0.22))
