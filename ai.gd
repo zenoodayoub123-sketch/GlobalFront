@@ -5,7 +5,7 @@ const LEVELS := [
 	{"name": "NORMAL", "first": 80.0, "every": 45.0},
 	{"name": "HARD", "first": 60.0, "every": 30.0},
 ]
-static var level := 1  # kept after restarting
+static var level := 0  # kept after restarting
 
 var army
 var builder
@@ -19,7 +19,6 @@ func _ready() -> void:
 	add_child(ui)
 	label = Label.new()
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	label.add_theme_font_size_override("font_size", 22)
 	label.add_theme_stylebox_override("normal", StyleBoxFlat.new())
 	ui.add_child(label)
 
@@ -33,9 +32,11 @@ func handle_tap(screen: Vector2) -> bool:
 	return true
 
 func _process(delta: float) -> void:
-	label.text = "v6  %s\nWave %d in %ds" % [LEVELS[level].name, wave + 1, int(timer)]
-	label.size = Vector2(200, 70)
-	label.position = Vector2(get_viewport().get_visible_rect().size.x - 220, 20)
+	label.text = "v7  %s\nWave %d in %ds" % [LEVELS[level].name, wave + 1, int(timer)]
+	var screen := get_viewport().get_visible_rect().size
+	label.add_theme_font_size_override("font_size", int(screen.y / 30.0))
+	label.size = Vector2(screen.y * 0.45, screen.y * 0.12)
+	label.position = Vector2(screen.x - label.size.x - 20, 20)
 	if builder.over != "" or not is_instance_valid(builder.enemy_hq):
 		return
 	timer -= delta

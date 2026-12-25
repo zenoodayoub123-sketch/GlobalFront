@@ -9,7 +9,7 @@ const TYPES := {
 }
 const Structure = preload("res://structure.gd")
 const PRODUCTS := {
-	"soldier": {"from": "barracks", "money": 60, "metal": 0, "time": 4.0},
+	"soldier": {"from": "hq", "money": 60, "metal": 0, "time": 4.0},
 	"rocket": {"from": "barracks", "money": 100, "metal": 20, "time": 6.0},
 	"tank": {"from": "factory", "money": 200, "metal": 80, "time": 9.0},
 }
@@ -97,6 +97,9 @@ func _process(delta: float) -> void:
 		elif not list.any(func(it): return it.type == "hq" and is_instance_valid(it.node)):
 			over = "DEFEAT! Tap to restart"
 	list = list.filter(func(it): return is_instance_valid(it.node))
+	for it in list:
+		if it.get("making", "") != "":
+			message = "Training %s... %d" % [it.making, ceili(it.timer)]
 	money += 5.0 * delta
 	for item in list:
 		if item.get("making", "") != "" and item.left <= 0.0:
@@ -104,6 +107,7 @@ func _process(delta: float) -> void:
 			if item.timer <= 0.0:
 				var out: Vector3 = item.position + Vector3(randf_range(-2.0, 2.0), 0.2, -item.size / 2.0 - 2.0)
 				army.spawn(item.making, 0, out)
+				message = "%s is ready!" % item.making
 				item.making = ""
 		if item.left > 0.0:
 			item.left -= delta
@@ -113,8 +117,8 @@ func _process(delta: float) -> void:
 		elif item.type == "mine":
 			metal += 4.0 * delta
 	var screen := get_viewport().get_visible_rect().size
-	var height := maxf(70.0, screen.y * 0.085)
-	var font := int(clampf(screen.x / 38.0, 14.0, 28.0))
+	var height := screen.y * 0.13
+	var font := int(screen.y / 30.0)
 	var i := 0
 	for key in buttons:
 		var product := PRODUCTS.has(key)
@@ -128,6 +132,7 @@ func _process(delta: float) -> void:
 		button.modulate = Color(0.5, 1.0, 0.5) if key == placing else Color.WHITE
 		i += 1
 	var power := _power()
+	info.position = Vector2(20, screen.y * 0.16)
 	info.add_theme_font_size_override("font_size", font)
 	info.text = "Money %d   Metal %d   Power %d/%d\n%s" % [int(money), int(metal), power.x, power.y, message if over == "" else over]
 

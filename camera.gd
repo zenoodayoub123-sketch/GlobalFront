@@ -11,7 +11,6 @@ var select_mode := false
 var start := Vector2.ZERO
 var moved := false
 var multi := false
-var velocity := Vector2.ZERO
 var browser = null
 
 func _ready() -> void:
@@ -24,12 +23,9 @@ func _ready() -> void:
 	_apply()
 	position = _goal()
 
-# Smooth movement and a short glide after lifting the finger
+# Smooth movement
 func _process(delta: float) -> void:
-	if touches.is_empty() and not Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) and velocity.length() > 20.0:
-		_pan(velocity * delta)
-		velocity *= exp(-6.0 * delta)
-	position = position.lerp(_goal(), 1.0 - exp(-18.0 * delta))
+	position = position.lerp(_goal(), 1.0 - exp(-25.0 * delta))
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventScreenTouch:
@@ -51,14 +47,18 @@ func _unhandled_input(event: InputEvent) -> void:
 			return
 		if _real_fingers() == 1 and touches.size() > 1:
 			touches = {event.index: touches[event.index]}
+		var previous: Vector2 = touches[event.index]
+		var relative: Vector2 = event.position - previous
 		if touches.size() == 1:
-			_drag(event.position, event.relative)
-		elif touches.size() >= 2:
-			var keys := touches.keys()
-			var other: Vector2 = touches[keys[1] if keys[0] == event.index else keys[0]]
-			var now: float = event.position.distance_to(other)
-			if now > 1.0:
-				distance *= (event.position - event.relative).distance_to(other) / now
+			_drag(event.position, relative)
+		else:
+			for key in touches:
+				if key != event.index:
+					var other: Vector2 = touches[key]
+					var now: float = event.position.distance_to(other)
+					if now > 10.0:
+						distance *= clampf(previous.distance_to(other) / now, 0.8, 1.25)
+					break
 		touches[event.index] = event.position
 	elif event is InputEventMouseMotion and event.button_mask & MOUSE_BUTTON_MASK_LEFT:
 		_drag(event.position, event.relative)
@@ -83,15 +83,13 @@ func _press(at: Vector2) -> void:
 	start = at
 	moved = false
 	multi = false
-	velocity = Vector2.ZERO
 
 func _drag(at: Vector2, relative: Vector2) -> void:
-	if at.distance_to(start) > 35.0:
+	if at.distance_to(start) > get_viewport().get_visible_rect().size.y * 0.035:
 		moved = true
 	if not select_mode:
 		if moved:
 			_pan(relative)
-			velocity = velocity.lerp(relative / maxf(get_process_delta_time(), 0.008), 0.5)
 	elif moved and not multi:
 		box_changed.emit(Rect2(start, at - start).abs())
 

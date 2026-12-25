@@ -93,6 +93,8 @@ func _process(delta: float) -> void:
 			repath = 1.0
 	else:
 		target = null
+	if not is_instance_valid(target) and team == 0 and path.is_empty():
+		target = Combat.nearest(self, 16.0)
 	if enemy == null and cooldown <= 0.0:
 		enemy = Combat.nearest(self, stats.range)
 	if enemy != null and cooldown <= 0.0:

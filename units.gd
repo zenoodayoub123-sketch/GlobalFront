@@ -44,6 +44,9 @@ func spawn(kind: String, team: int, at: Vector3) -> Node3D:
 	return unit
 
 func _process(_delta: float) -> void:
+	var h := get_viewport().get_visible_rect().size.y
+	button.size = Vector2(h * 0.45, h * 0.12)
+	button.add_theme_font_size_override("font_size", int(h / 28.0))
 	units = units.filter(func(u): return is_instance_valid(u))
 	selected = selected.filter(func(u): return is_instance_valid(u))
 
@@ -66,7 +69,7 @@ func _on_tap(screen: Vector2) -> void:
 	if builder.handle_tap(screen):
 		return
 	var best = null
-	var best_distance := 45.0
+	var best_distance := get_viewport().get_visible_rect().size.y * 0.07
 	for unit in units:
 		var d: float = camera.unproject_position(unit.position).distance_to(screen)
 		if d < best_distance:
@@ -76,7 +79,7 @@ func _on_tap(screen: Vector2) -> void:
 		_select([best])
 		return
 	for other in get_tree().get_nodes_in_group("combat"):
-		if other.team == 1 and camera.unproject_position(other.position).distance_to(screen) < 80.0:
+		if other.team == 1 and camera.unproject_position(other.position).distance_to(screen) < get_viewport().get_visible_rect().size.y * 0.09:
 			# with nothing selected, the whole army attacks
 			for unit in (units if selected.is_empty() else selected):
 				unit.attack(other)
