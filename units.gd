@@ -76,8 +76,9 @@ func _on_tap(screen: Vector2) -> void:
 		_select([best])
 		return
 	for other in get_tree().get_nodes_in_group("combat"):
-		if other.team == 1 and camera.unproject_position(other.position).distance_to(screen) < 55.0:
-			for unit in selected:
+		if other.team == 1 and camera.unproject_position(other.position).distance_to(screen) < 80.0:
+			# with nothing selected, the whole army attacks
+			for unit in (units if selected.is_empty() else selected):
 				unit.attack(other)
 			return
 	var hit = Plane(Vector3.UP, 0).intersects_ray(camera.project_ray_origin(screen), camera.project_ray_normal(screen))

@@ -11,6 +11,8 @@ var select_mode := false
 var start := Vector2.ZERO
 var moved := false
 var multi := false
+var velocity := Vector2.ZERO
+var browser = null
 
 func _ready() -> void:
 	rotation_degrees = Vector3(-60, 0, 0)
@@ -18,7 +20,16 @@ func _ready() -> void:
 	if OS.has_feature("web"):
 		# Ask the browser how many fingers are really on the screen
 		JavaScriptBridge.eval("window.gfTouches=0;['touchstart','touchend','touchcancel'].forEach(function(n){window.addEventListener(n,function(e){window.gfTouches=e.touches.length;},true);});", true)
+		browser = JavaScriptBridge.get_interface("window")
 	_apply()
+	position = _goal()
+
+# Smooth movement and a short glide after lifting the finger
+func _process(delta: float) -> void:
+	if touches.is_empty() and not Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) and velocity.length() > 20.0:
+		_pan(velocity * delta)
+		velocity *= exp(-6.0 * delta)
+	position = position.lerp(_goal(), 1.0 - exp(-18.0 * delta))
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventScreenTouch:
@@ -65,19 +76,22 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _real_fingers() -> int:
 	if OS.has_feature("web"):
-		return int(JavaScriptBridge.eval("window.gfTouches", true))
+		return int(browser.gfTouches)
 	return touches.size() + 1
 
 func _press(at: Vector2) -> void:
 	start = at
 	moved = false
 	multi = false
+	velocity = Vector2.ZERO
 
 func _drag(at: Vector2, relative: Vector2) -> void:
-	if at.distance_to(start) > 15.0:
+	if at.distance_to(start) > 35.0:
 		moved = true
 	if not select_mode:
-		_pan(at - relative, at)
+		if moved:
+			_pan(relative)
+			velocity = velocity.lerp(relative / maxf(get_process_delta_time(), 0.008), 0.5)
 	elif moved and not multi:
 		box_changed.emit(Rect2(start, at - start).abs())
 
@@ -90,16 +104,18 @@ func _release(at: Vector2) -> void:
 	elif select_mode:
 		box_done.emit(Rect2(start, at - start).abs())
 
-func _ground(screen: Vector2) -> Vector3:
-	var hit = Plane(Vector3.UP, 0).intersects_ray(project_ray_origin(screen), project_ray_normal(screen))
-	return focus if hit == null else hit
-
-func _pan(from: Vector2, to: Vector2) -> void:
-	focus += _ground(from) - _ground(to)
+# Screen pixels are converted to world units, so the map follows the finger
+func _pan(pixels: Vector2) -> void:
+	var height := get_viewport().get_visible_rect().size.y
+	var units_per_pixel := 2.0 * distance * tan(deg_to_rad(fov) / 2.0) / height
+	focus.x -= pixels.x * units_per_pixel
+	focus.z -= pixels.y * units_per_pixel / sin(deg_to_rad(60.0))
 	_apply()
+
+func _goal() -> Vector3:
+	return focus + basis.z * distance
 
 func _apply() -> void:
 	distance = clampf(distance, 15.0, 90.0)
 	focus.x = clampf(focus.x, -50.0, 50.0)
 	focus.z = clampf(focus.z, -50.0, 50.0)
-	position = focus + basis.z * distance

@@ -33,7 +33,7 @@ func handle_tap(screen: Vector2) -> bool:
 	return true
 
 func _process(delta: float) -> void:
-	label.text = "%s\nWave %d in %ds" % [LEVELS[level].name, wave + 1, int(timer)]
+	label.text = "v6  %s\nWave %d in %ds" % [LEVELS[level].name, wave + 1, int(timer)]
 	label.size = Vector2(200, 70)
 	label.position = Vector2(get_viewport().get_visible_rect().size.x - 220, 20)
 	if builder.over != "" or not is_instance_valid(builder.enemy_hq):

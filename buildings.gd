@@ -96,7 +96,7 @@ func _process(delta: float) -> void:
 			over = "VICTORY! Tap to restart"
 		elif not list.any(func(it): return it.type == "hq" and is_instance_valid(it.node)):
 			over = "DEFEAT! Tap to restart"
-	list = list.filter(func(i): return is_instance_valid(i.node))
+	list = list.filter(func(it): return is_instance_valid(it.node))
 	money += 5.0 * delta
 	for item in list:
 		if item.get("making", "") != "" and item.left <= 0.0:
