@@ -6,89 +6,48 @@ on:
     branches: [main]
 
 env:
-  UNITY_VERSION: 6000.3.25f1
-  UNITY_IMAGE: unityci/editor:ubuntu-6000.3.25f1-webgl-3
-
-concurrency:
-  group: build-${{ github.ref }}
-  cancel-in-progress: true
+  GODOT: 4.7.2
 
 jobs:
   web:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 20
     steps:
-      - name: Free disk space
-        run: |
-          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
-          docker image prune -af
-          df -h /
-
       - uses: actions/checkout@v5
 
-      - name: Arrange flat files into a Unity project
-        run: |
-          mkdir -p project/Assets/Scripts project/Assets/Editor project/Packages project/ProjectSettings
-          cp *.cs project/Assets/Scripts/
-          mv project/Assets/Scripts/BuildScript.cs project/Assets/Editor/
-          echo "m_EditorVersion: $UNITY_VERSION" > project/ProjectSettings/ProjectVersion.txt
-          echo '{"dependencies":{"com.unity.modules.imgui":"1.0.0"}}' > project/Packages/manifest.json
-
-      - name: Restore engine from cache
+      - name: Engine cache
         id: engine
-        uses: actions/cache/restore@v5
+        uses: actions/cache@v5
         with:
-          path: unity-image.tar.zst
-          key: engine-${{ env.UNITY_VERSION }}-webgl-v1
-
-      - name: Load cached engine
-        if: steps.engine.outputs.cache-hit == 'true'
-        run: |
-          zstd -dc unity-image.tar.zst | docker load
-          rm unity-image.tar.zst
+          path: ~/engine
+          key: godot-${{ env.GODOT }}-web-v1
 
       - name: Download engine (first time only)
         if: steps.engine.outputs.cache-hit != 'true'
         run: |
-          docker pull "$UNITY_IMAGE"
-          docker save "$UNITY_IMAGE" | zstd -T0 -3 -o unity-image.tar.zst
-          ls -lh unity-image.tar.zst
+          base=https://github.com/godotengine/godot/releases/download/$GODOT-stable
+          mkdir -p ~/engine
+          curl -fL -o godot.zip $base/Godot_v$GODOT-stable_linux.x86_64.zip
+          curl -fL -o templates.tpz $base/Godot_v$GODOT-stable_export_templates.tpz
+          unzip -q godot.zip -d ~/engine
+          mv ~/engine/Godot_v$GODOT-stable_linux.x86_64 ~/engine/godot
+          unzip -q -j templates.tpz 'templates/web_nothreads_*' -d ~/engine/templates
+          rm godot.zip templates.tpz
 
-      - name: Save engine to cache
-        if: steps.engine.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v5
-        with:
-          path: unity-image.tar.zst
-          key: engine-${{ env.UNITY_VERSION }}-webgl-v1
-
-      - name: Remove archive
-        run: rm -f unity-image.tar.zst
-
-      - name: Cache Unity Library
-        uses: actions/cache@v5
-        with:
-          path: project/Library
-          key: library-webgl-${{ env.UNITY_VERSION }}-${{ github.sha }}
-          restore-keys: library-webgl-${{ env.UNITY_VERSION }}-
-
-      - name: Build APK
-        uses: game-ci/unity-builder@v4
-        env:
-          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
-          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
-          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
-        with:
-          projectPath: project
-          unityVersion: ${{ env.UNITY_VERSION }}
-          customImage: ${{ env.UNITY_IMAGE }}
-          targetPlatform: WebGL
-          buildMethod: BuildScript.Build
-          versioning: None
-          allowDirtyBuild: true
+      - name: Export web
+        run: |
+          dir=~/.local/share/godot/export_templates/$GODOT.stable
+          mkdir -p $dir build
+          cp ~/engine/templates/* $dir/
+          ~/engine/godot --headless --import
+          ~/engine/godot --headless --quit-after 30 2>&1 | tee run.log
+          if grep -q "SCRIPT ERROR" run.log; then exit 1; fi
+          ~/engine/godot --headless --export-release Web build/index.html
+          test -f build/index.wasm
 
       - uses: actions/upload-pages-artifact@v4
         with:
-          path: build/WebGL/WebGL
+          path: build
 
   deploy:
     needs: web
