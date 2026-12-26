@@ -1,5 +1,7 @@
 extends RefCounted
 
+const Sfx = preload("res://sfx.gd")
+
 static func material(color: Color, unshaded := false) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
 	m.albedo_color = color
@@ -41,6 +43,7 @@ static func shoot(from: Node3D, to: Node3D, damage: float) -> void:
 	from.get_parent().add_child(line)
 	line.look_at_from_position((a + b) / 2.0, b)
 	from.get_tree().create_timer(0.08).timeout.connect(line.queue_free)
+	Sfx.play(from.get_parent(), "shot")
 	to.take_damage(damage)
 
 static func explode(parent: Node, at: Vector3, size: float) -> void:
@@ -52,6 +55,7 @@ static func explode(parent: Node, at: Vector3, size: float) -> void:
 	ball.mesh = mesh
 	ball.position = at
 	parent.add_child(ball)
+	Sfx.play(parent, "boom")
 	var tween := ball.create_tween()
 	tween.tween_property(ball, "scale", Vector3.ONE * 2.5, 0.25)
 	tween.tween_callback(ball.queue_free)
