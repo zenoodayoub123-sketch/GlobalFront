@@ -8,6 +8,7 @@ var builder
 var ai
 var time := 0.0
 var checked := false
+var finished := false
 
 func _ready() -> void:
 	builder.money = 99999.0
@@ -24,15 +25,22 @@ func _ready() -> void:
 	await get_tree().create_timer(1.0).timeout
 	for key in Buildings.PRODUCTS:
 		builder._train(key)
-	ai.wave = 6
-	ai._send_wave()
-	for unit in army.units:
-		unit.attack(builder.enemy_hq)
 
 func _process(delta: float) -> void:
 	time += delta
+	# 1) count trained units before any fighting starts
 	if time > 40.0 and not checked:
 		checked = true
-		if army.units.size() < 5:
-			print("SCRIPT ERROR: selftest, training produced no units")
-		print("SELFTEST done, player units: ", army.units.size())
+		var made: int = army.units.size()
+		print("SELFTEST units: ", made, " buildings: ", builder.list.map(func(it): return it.type))
+		# 3 starting tanks + 7 trained
+		if made < 10:
+			print("SCRIPT ERROR: selftest, expected 10 units, got ", made, ". Last message: ", builder.message)
+		# 2) now fight, to run the combat code
+		ai.wave = 6
+		ai._send_wave()
+		for unit in army.units:
+			unit.attack(builder.enemy_hq)
+	if time > 47.0 and checked and not finished:
+		finished = true
+		print("SELFTEST done")
