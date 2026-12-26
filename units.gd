@@ -1,5 +1,7 @@
 extends Node3D
 
+const UI = preload("res://ui.gd")
+
 const Unit = preload("res://unit.gd")
 
 var camera
@@ -28,7 +30,7 @@ func _ready() -> void:
 	button.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	button.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	button.add_theme_font_size_override("font_size", 26)
-	button.add_theme_stylebox_override("normal", StyleBoxFlat.new())
+	button.add_theme_stylebox_override("normal", UI.style())
 	ui.add_child(button)
 	_update_button()
 	for text in ["كل الجيش", "توقف"]:
@@ -36,7 +38,7 @@ func _ready() -> void:
 		label.text = text
 		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		label.add_theme_stylebox_override("normal", StyleBoxFlat.new())
+		label.add_theme_stylebox_override("normal", UI.style())
 		ui.add_child(label)
 		commands.append(label)
 	camera.tapped.connect(_on_tap)

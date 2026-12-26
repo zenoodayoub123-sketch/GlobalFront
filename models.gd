@@ -44,13 +44,42 @@ static func unit(node: Node3D, kind: String, color: Color) -> void:
 	elif kind == "tank":
 		_tank(node, color)
 	else:
-		cyl(node, 0.28, 0.35, 0.9, Vector3(0, 0.7, 0), color)
-		var head := SphereMesh.new()
-		head.radius = 0.28
-		head.height = 0.56
-		part(node, head, Vector3(0, 1.45, 0), Color(0.85, 0.65, 0.5))
-		var big := 0.3 if kind == "rocket" else 0.12
-		box(node, Vector3(big, big, 1.2), Vector3(0.35, 1.0, -0.4), dark)
+		_soldier(node, kind, color)
+
+static func _soldier(node: Node3D, kind: String, color: Color) -> void:
+	var cloth := Color(0.27, 0.3, 0.17).lerp(color, 0.3)
+	var dark := Color(0.1, 0.1, 0.09)
+	for x in [-0.17, 0.17]:
+		box(node, Vector3(0.22, 0.62, 0.26), Vector3(x, 0.36, 0), cloth.darkened(0.3))
+		box(node, Vector3(0.24, 0.14, 0.38), Vector3(x, 0.07, -0.06), dark)
+		box(node, Vector3(0.14, 0.5, 0.18), Vector3(x * 2.4, 0.96, -0.1), cloth)
+	box(node, Vector3(0.6, 0.62, 0.36), Vector3(0, 0.98, 0), cloth)
+	box(node, Vector3(0.46, 0.34, 0.12), Vector3(0, 1.0, -0.23), color.darkened(0.25))
+	box(node, Vector3(0.42, 0.46, 0.22), Vector3(0, 1.02, 0.29), cloth.darkened(0.4))
+	box(node, Vector3(0.3, 0.3, 0.3), Vector3(0, 1.46, 0), Color(0.8, 0.6, 0.45))
+	_tube(node, 0.24, 0.17, Vector3(0, 1.65, 0), Vector3.ZERO, cloth.darkened(0.2))
+	var thick := 0.24 if kind == "rocket" else 0.09
+	box(node, Vector3(thick, thick, 1.15), Vector3(0.28, 1.08, -0.45), dark)
+
+# foundation, roof edge, door, windows and sandbags
+static func _details(node: Node3D, type: String) -> void:
+	var size: Vector3 = node.get("mesh").size
+	var half := size.x / 2.0
+	var bottom := -size.y / 2.0
+	box(node, Vector3(size.x + 1.0, 0.2, size.z + 1.0), Vector3(0, bottom + 0.1, 0), Color(0.5, 0.5, 0.47))
+	if type == "airfield" or type == "mine":
+		return
+	box(node, Vector3(size.x + 0.3, 0.22, size.z + 0.3), Vector3(0, -bottom, 0), Color(0.24, 0.26, 0.27))
+	if type == "turret":
+		for i in 8:
+			var angle := i * TAU / 8.0
+			var bag := box(node, Vector3(1.0, 0.45, 0.5), Vector3(sin(angle) * 2.0, bottom + 0.35, cos(angle) * 2.0), Color(0.6, 0.52, 0.33))
+			bag.rotation.y = angle
+		return
+	box(node, Vector3(1.0, 1.3, 0.12), Vector3(0, bottom + 0.75, half + 0.04), Color(0.16, 0.13, 0.1))
+	for x in [-0.68, -0.38, 0.38, 0.68]:
+		box(node, Vector3(0.55, 0.45, 0.1), Vector3(x * half, size.y * 0.1, half + 0.04), Color(0.25, 0.42, 0.55))
+		box(node, Vector3(0.1, 0.45, 0.55), Vector3(half + 0.04, size.y * 0.1, x * half), Color(0.25, 0.42, 0.55))
 
 static func _tank(node: Node3D, team_color: Color) -> void:
 	var paint := Color(0.29, 0.32, 0.18).lerp(team_color, 0.2)
@@ -89,6 +118,7 @@ static func _tube(parent: Node3D, radius: float, length: float, at: Vector3, ang
 static func building(node: Node3D, type: String, h: float) -> void:
 	var top := h / 2.0
 	var grey := Color(0.75, 0.75, 0.78)
+	_details(node, type)
 	match type:
 		"airfield":
 			box(node, Vector3(2.0, 0.15, 7.6), Vector3(-2, top + 0.1, 0), Color(0.15, 0.15, 0.17))

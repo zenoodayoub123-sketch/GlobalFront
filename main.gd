@@ -21,8 +21,22 @@ func _ready() -> void:
 	RenderingServer.set_default_clear_color(Color(0.08, 0.12, 0.1))
 	Models.scenery(self)
 	_build_map()
+	var sky := Environment.new()
+	sky.background_mode = Environment.BG_COLOR
+	sky.background_color = Color(0.45, 0.58, 0.68)
+	sky.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	sky.ambient_light_color = Color(0.62, 0.7, 0.85)
+	sky.ambient_light_energy = 0.55
+	var world_env := WorldEnvironment.new()
+	world_env.environment = sky
+	add_child(world_env)
 	var light := DirectionalLight3D.new()
-	light.rotation_degrees = Vector3(-55, 30, 0)
+	light.rotation_degrees = Vector3(-48, 35, 0)
+	light.light_color = Color(1.0, 0.93, 0.8)
+	light.light_energy = 1.1
+	light.shadow_enabled = true
+	light.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
+	light.directional_shadow_max_distance = 130.0
 	add_child(light)
 	var camera := CameraRig.new()
 	add_child(camera)
@@ -69,8 +83,31 @@ func _box(x: float, z: float, width: float, depth: float, top: float, color: Col
 	mesh.size = Vector3(width, 1, depth)
 	var material := StandardMaterial3D.new()
 	material.albedo_color = color
+	material.roughness = 0.95
+	if width >= 240.0 and depth >= 240.0:
+		_texture(material, color, 12.0)
+	elif depth == 8.0 and width >= 240.0:
+		material.roughness = 0.15
+		material.metallic = 0.35
+		_texture(material, color, 24.0)
 	mesh.material = material
 	var node := MeshInstance3D.new()
 	node.mesh = mesh
 	node.position = Vector3(x, top - 0.5, z)
 	add_child(node)
+
+# Patchy colour generated from noise, so no image files are needed
+func _texture(material: StandardMaterial3D, color: Color, repeat: float) -> void:
+	var noise := FastNoiseLite.new()
+	noise.frequency = 0.02
+	noise.fractal_octaves = 5
+	var ramp := Gradient.new()
+	ramp.set_color(0, color.darkened(0.3))
+	ramp.set_color(1, color.lightened(0.18))
+	var texture := NoiseTexture2D.new()
+	texture.seamless = true
+	texture.noise = noise
+	texture.color_ramp = ramp
+	material.albedo_color = Color.WHITE
+	material.albedo_texture = texture
+	material.uv1_scale = Vector3(repeat, repeat, repeat)

@@ -1,5 +1,7 @@
 extends Node3D
 
+const UI = preload("res://ui.gd")
+
 const LEVELS := [
 	{"name": "سهل", "first": 180.0, "every": 70.0},
 	{"name": "متوسط", "first": 120.0, "every": 55.0},
@@ -19,7 +21,7 @@ func _ready() -> void:
 	add_child(ui)
 	label = Label.new()
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	label.add_theme_stylebox_override("normal", StyleBoxFlat.new())
+	label.add_theme_stylebox_override("normal", UI.style())
 	ui.add_child(label)
 
 # Difficulty can be changed only before the first wave
@@ -32,7 +34,7 @@ func handle_tap(screen: Vector2) -> bool:
 	return true
 
 func _process(delta: float) -> void:
-	label.text = "v16  %s\nالموجة %d بعد %d" % [LEVELS[level].name, wave + 1, int(timer)]
+	label.text = "v17  %s\nالموجة %d بعد %d" % [LEVELS[level].name, wave + 1, int(timer)]
 	var screen := get_viewport().get_visible_rect().size
 	label.add_theme_font_size_override("font_size", int(screen.y / 30.0))
 	label.size = Vector2(screen.y * 0.45, screen.y * 0.12)

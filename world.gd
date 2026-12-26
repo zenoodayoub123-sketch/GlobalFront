@@ -1,5 +1,7 @@
 extends Node2D
 
+const UI = preload("res://ui.gd")
+
 const SAVE := "user://world.json"
 const COSTS := {"auto": 100, "sea": 200, "air": 350, "missile": 150}
 const LABELS := {"claim": "هذه دولتي", "reset": "لعبة جديدة", "play": "هجوم", "auto": "حسم تلقائي", "sea": "غزو بحري", "air": "غزو جوي", "missile": "صواريخ"}
@@ -53,7 +55,7 @@ func _ready() -> void:
 		var label := Label.new()
 		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		label.add_theme_stylebox_override("normal", StyleBoxFlat.new())
+		label.add_theme_stylebox_override("normal", UI.style())
 		ui.add_child(label)
 		if i == 0:
 			info = label
@@ -75,14 +77,20 @@ func _load() -> void:
 			for point in polygon[0]:
 				ring.append(Vector2(point[0], -point[1]) * 10.0)
 			ring.remove_at(ring.size() - 1)
+			var shadow := Polygon2D.new()
+			shadow.polygon = ring
+			shadow.position = Vector2(3, 5)
+			shadow.color = Color(0, 0, 0, 0.45)
+			shadow.z_index = -1
+			add_child(shadow)
 			var shape := Polygon2D.new()
 			shape.polygon = ring
 			add_child(shape)
 			var border := Line2D.new()
 			border.points = ring
 			border.closed = true
-			border.width = 0.8
-			border.default_color = Color(0.05, 0.08, 0.05)
+			border.width = 0.7
+			border.default_color = Color(0.86, 0.8, 0.6, 0.8)
 			add_child(border)
 			country.rings.append(ring)
 			country.nodes.append(shape)
@@ -90,7 +98,8 @@ func _load() -> void:
 
 func _paint() -> void:
 	for code in countries:
-		var color := Color(0.42, 0.46, 0.36)
+		var tone: int = absi(code.hash()) % 5
+		var color: Color = [Color(0.38, 0.47, 0.27), Color(0.47, 0.49, 0.3), Color(0.58, 0.52, 0.33), Color(0.33, 0.43, 0.3), Color(0.52, 0.45, 0.31)][tone]
 		if owned.has(code):
 			color = Color(0.25, 0.45, 0.85)
 		if code == chosen:
@@ -130,7 +139,7 @@ func _process(delta: float) -> void:
 			save()
 	var screen := get_viewport().get_visible_rect().size
 	var font := int(screen.y / 30.0)
-	var text := "v16  اختر دولتك" if mine == "" else "v16  دولك: %d  القوة: %d  المال: %d" % [owned.size(), int(_strength()), int(money)]
+	var text := "v17  اختر دولتك" if mine == "" else "v17  دولك: %d  القوة: %d  المال: %d" % [owned.size(), int(_strength()), int(money)]
 	if chosen != "":
 		text += "\n%s  (قوتها %d)" % [countries[chosen].name, ceili(_power(chosen))]
 	info.text = text + ("\n" + report if report != "" else "")

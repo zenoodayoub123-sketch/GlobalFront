@@ -1,5 +1,7 @@
 extends Node3D
 
+const UI = preload("res://ui.gd")
+
 const Structure = preload("res://structure.gd")
 const World = preload("res://world.gd")
 const Models = preload("res://models.gd")
@@ -75,7 +77,7 @@ func _label(ui: CanvasLayer, text: String) -> Label:
 	label.text = text
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	label.add_theme_stylebox_override("normal", StyleBoxFlat.new())
+	label.add_theme_stylebox_override("normal", UI.style())
 	ui.add_child(label)
 	return label
 
