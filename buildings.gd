@@ -15,8 +15,8 @@ const PRODUCTS := {
 	"rocket": {"name": "صاروخي", "from": "barracks", "money": 100, "metal": 20, "time": 6.0},
 	"tank": {"name": "دبابة", "from": "factory", "money": 200, "metal": 80, "time": 9.0},
 }
-const HQ_POSITION := Vector3(-55, 0, 55)
-const DEPOSITS: Array[Vector3] = [Vector3(-58, 0, -40), Vector3(58, 0, 40)]
+const HQ_POSITION := Vector3(-85, 0, 85)
+const DEPOSITS: Array[Vector3] = [Vector3(-88, 0, -60), Vector3(88, 0, 60)]
 
 var camera
 var army
@@ -38,16 +38,16 @@ func _ready() -> void:
 	var hq := _add_block(HQ_POSITION, 7.0, 4.5, Color(0.85, 0.9, 1.0), 0, 800.0)
 	Models.building(hq, "hq", 4.5)
 	list.append({"type": "hq", "position": HQ_POSITION, "size": 7.0, "left": 0.0, "node": hq})
-	enemy_hq = _add_block(Vector3(55, 0.2, -55), 7.0, 4.5, Color(0.6, 0.2, 0.2), 1, 800.0)
+	enemy_hq = _add_block(Vector3(85, 0.2, -85), 7.0, 4.5, Color(0.6, 0.2, 0.2), 1, 800.0)
 	Models.building(enemy_hq, "hq", 4.5)
-	for at in [Vector3(36, 0, -36), Vector3(52, 0, -32), Vector3(34, 0, -52), Vector3(46, 0, -42)]:
+	for at in [Vector3(66, 0, -66), Vector3(82, 0, -62), Vector3(64, 0, -82), Vector3(76, 0, -72)]:
 		var turret = _add_block(at, 3.0, 2.0, Color(0.8, 0.3, 0.25), 1, 250.0)
 		turret.damage = 10.0
 		Models.building(turret, "turret", 2.0)
 	for i in 8:
-		army.spawn("soldier", 1, Vector3(32 + i * 3, 0.2, -30))
+		army.spawn("soldier", 1, Vector3(62 + i * 3, 0.2, -60))
 	for i in 5:
-		army.spawn("tank", 1, Vector3(36 + i * 4, 0.2, -46))
+		army.spawn("tank", 1, Vector3(66 + i * 4, 0.2, -76))
 	var ui := CanvasLayer.new()
 	add_child(ui)
 	info = _label(ui, "")
@@ -200,7 +200,7 @@ func _error(at: Vector3) -> String:
 	if placing == "mine":
 		if not DEPOSITS.any(func(d): return Vector2(d.x - at.x, d.z - at.z).length() < 1.0):
 			return "المنجم يوضع على المربع الأصفر"
-	elif Vector2(at.x - HQ_POSITION.x, at.z - HQ_POSITION.z).length() > 30.0 or at.z - half < 5.0 or absf(at.x) + half > 80.0 or absf(at.z) + half > 80.0:
+	elif Vector2(at.x - HQ_POSITION.x, at.z - HQ_POSITION.z).length() > 40.0 or at.z - half < 5.0 or absf(at.x) + half > 120.0 or absf(at.z) + half > 120.0:
 		return "بعيد عن مركز القيادة أو خارج الخريطة"
 	for item in list:
 		var gap: float = (type.size + item.size) / 2.0

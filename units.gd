@@ -5,6 +5,7 @@ const Unit = preload("res://unit.gd")
 var camera
 var builder
 var ai
+var minimap
 var units: Array = []
 var selected: Array = []
 var button: Label
@@ -12,7 +13,7 @@ var box: ColorRect
 
 func _ready() -> void:
 	for i in 3:
-		spawn("tank", 0, Vector3(-58 + i * 4, 0.2, 43))
+		spawn("tank", 0, Vector3(-88 + i * 4, 0.2, 73))
 	var ui := CanvasLayer.new()
 	add_child(ui)
 	box = ColorRect.new()
@@ -63,6 +64,8 @@ func _on_tap(screen: Vector2) -> void:
 	if button.get_global_rect().has_point(screen):
 		camera.select_mode = not camera.select_mode
 		_update_button()
+		return
+	if minimap.handle_tap(screen):
 		return
 	if ai.handle_tap(screen):
 		return
