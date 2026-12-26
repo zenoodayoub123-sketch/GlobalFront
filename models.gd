@@ -1,5 +1,7 @@
 extends RefCounted
 
+const Glb = preload("res://glb.gd")
+
 static func part(parent: Node3D, mesh: PrimitiveMesh, at: Vector3, color: Color) -> MeshInstance3D:
 	var m := StandardMaterial3D.new()
 	m.albedo_color = color
@@ -23,6 +25,8 @@ static func cyl(parent: Node3D, top: float, bottom: float, height: float, at: Ve
 	part(parent, mesh, at, color)
 
 static func unit(node: Node3D, kind: String, color: Color) -> void:
+	if Glb.add(node, kind, color):
+		return
 	var dark := Color(0.12, 0.12, 0.12)
 	if kind == "heavy":
 		var big := Node3D.new()

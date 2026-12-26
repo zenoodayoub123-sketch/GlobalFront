@@ -1,0 +1,76 @@
+extends RefCounted
+
+# file, length in game units, turn in degrees (flip by 180 if it drives backwards)
+const MODELS := {
+	"tank": ["res://tank.glb", 3.8, 0.0],
+	"heavy": ["res://heavy.glb", 5.0, 0.0],
+	"drone": ["res://drone.glb", 2.0, 0.0],
+	"plane": ["res://plane.glb", 4.5, 0.0],
+}
+static var cache := {}
+
+static func add(node: Node3D, kind: String, team_color: Color) -> bool:
+	if not MODELS.has(kind):
+		return false
+	if not cache.has(kind):
+		cache[kind] = _load(MODELS[kind])
+	if cache[kind] == null:
+		return false
+	var body := MeshInstance3D.new()
+	body.mesh = cache[kind]
+	node.add_child(body)
+	# team mark, so the two armies are easy to tell apart
+	var mark := MeshInstance3D.new()
+	var mesh := BoxMesh.new()
+	mesh.size = Vector3(0.5, 0.18, 0.5)
+	var material := StandardMaterial3D.new()
+	material.albedo_color = team_color
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mesh.material = material
+	mark.mesh = mesh
+	mark.position.y = body.mesh.get_aabb().end.y + 0.25
+	node.add_child(mark)
+	return true
+
+# Joins the many parts of a model into one mesh, so phones can draw a whole army
+static func _load(info: Array) -> ArrayMesh:
+	var scene := load(info[0]) as PackedScene
+	if scene == null:
+		return null
+	var root := scene.instantiate()
+	var parts: Array = []
+	var bounds := AABB()
+	for item in root.find_children("*", "MeshInstance3D", true, false):
+		var at: Transform3D = item.transform
+		var parent: Node = item.get_parent()
+		while parent != root and parent is Node3D:
+			at = parent.transform * at
+			parent = parent.get_parent()
+		var box: AABB = at * item.mesh.get_aabb()
+		bounds = box if parts.is_empty() else bounds.merge(box)
+		parts.append([item, at])
+	if parts.is_empty():
+		root.free()
+		return null
+	# longest side points forward, scaled to the wanted length, standing on the ground
+	var turn: float = info[2]
+	if bounds.size.x > bounds.size.z and info[0] != "res://plane.glb":
+		turn += 90.0
+	var size: float = info[1] / maxf(bounds.size.x, bounds.size.z)
+	var center := bounds.get_center()
+	var fit := Transform3D(Basis(Vector3.UP, deg_to_rad(turn)).scaled(Vector3.ONE * size), Vector3.ZERO)
+	fit = fit * Transform3D(Basis(), -Vector3(center.x, bounds.position.y, center.z))
+	var tools := {}
+	for part in parts:
+		var item: MeshInstance3D = part[0]
+		for i in item.mesh.get_surface_count():
+			var material: Material = item.get_active_material(i)
+			if not tools.has(material):
+				tools[material] = SurfaceTool.new()
+			tools[material].append_from(item.mesh, i, fit * part[1])
+	var result := ArrayMesh.new()
+	for material in tools:
+		tools[material].commit(result)
+		result.surface_set_material(result.get_surface_count() - 1, material)
+	root.free()
+	return result

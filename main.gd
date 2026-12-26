@@ -68,8 +68,8 @@ func _ready() -> void:
 		add_child(test)
 
 func _build_map() -> void:
-	_box(0, 0, 240, 240, 0.0, Color(0.27, 0.42, 0.22))
-	_box(0, 0, 240, 8, 0.05, Color(0.18, 0.38, 0.62))      # river
+	_box(0, 0, 1600, 1600, 0.0, Color(0.27, 0.42, 0.22))
+	_box(0, 0, 1600, 8, 0.05, Color(0.18, 0.38, 0.62))      # river
 	for x in [-63, 63]:                                     # bridges
 		_box(x, 0, 8, 10, 0.3, Color(0.45, 0.42, 0.38))
 	_box(-85, 85, 20, 20, 0.2, Color(0.25, 0.35, 0.75))    # player base
@@ -85,11 +85,11 @@ func _box(x: float, z: float, width: float, depth: float, top: float, color: Col
 	material.albedo_color = color
 	material.roughness = 0.95
 	if width >= 240.0 and depth >= 240.0:
-		_texture(material, color, 12.0)
+		_texture(material, color, width / 20.0)
 	elif depth == 8.0 and width >= 240.0:
 		material.roughness = 0.15
 		material.metallic = 0.35
-		_texture(material, color, 24.0)
+		_texture(material, color, width / 10.0)
 	mesh.material = material
 	var node := MeshInstance3D.new()
 	node.mesh = mesh
