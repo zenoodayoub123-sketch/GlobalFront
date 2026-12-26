@@ -60,19 +60,19 @@ func attack(enemy: Node3D) -> void:
 
 # The river can only be crossed on the two bridges (x = -26 and x = 26)
 func _route(at: Vector3) -> void:
-	at.x = clampf(at.x, -49.0, 49.0)
-	at.z = clampf(at.z, -49.0, 49.0)
-	if absf(at.z) < 5.0 and absf(absf(at.x) - 26.0) >= 3.0:
+	at.x = clampf(at.x, -79.0, 79.0)
+	at.z = clampf(at.z, -79.0, 79.0)
+	if absf(at.z) < 5.0 and absf(absf(at.x) - 42.0) >= 3.0:
 		at.z = 5.0 if at.z >= 0.0 else -5.0
 	path.clear()
 	var side := signf(position.z)
 	if absf(position.z) < 5.0:
-		var near := -26.0 if position.x < 0.0 else 26.0
+		var near := -42.0 if position.x < 0.0 else 42.0
 		path.append(Vector3(near, 0, 6.0 if at.z >= 0.0 else -6.0))
 	elif side != signf(at.z):
-		var bx := -26.0
-		if absf(position.x - 26.0) + absf(at.x - 26.0) < absf(position.x + 26.0) + absf(at.x + 26.0):
-			bx = 26.0
+		var bx := -42.0
+		if absf(position.x - 42.0) + absf(at.x - 42.0) < absf(position.x + 42.0) + absf(at.x + 42.0):
+			bx = 42.0
 		path.append(Vector3(bx, 0, side * 6.0))
 		path.append(Vector3(bx, 0, -side * 6.0))
 	path.append(Vector3(at.x, 0, at.z))

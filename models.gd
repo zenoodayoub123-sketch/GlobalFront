@@ -67,7 +67,7 @@ static func building(node: Node3D, type: String, h: float) -> void:
 
 static func scenery(parent: Node3D) -> void:
 	for p in [Vector2(-46, 12), Vector2(-40, 14), Vector2(-12, 30), Vector2(-8, 36), Vector2(-14, 40), Vector2(10, 16), Vector2(46, 12), Vector2(12, -30), Vector2(8, -38), Vector2(16, -40), Vector2(-10, -16), Vector2(-46, -12), Vector2(46, -12), Vector2(40, -14)]:
-		cyl(parent, 0.3, 0.4, 1.5, Vector3(p.x, 0.7, p.y), Color(0.4, 0.26, 0.15))
-		cyl(parent, 0.0, 1.8, 3.5, Vector3(p.x, 3.0, p.y), Color(0.1, 0.35, 0.15))
+		cyl(parent, 0.3, 0.4, 1.5, Vector3(p.x, 0.7, p.y) * Vector3(1.6, 1, 1.6), Color(0.4, 0.26, 0.15))
+		cyl(parent, 0.0, 1.8, 3.5, Vector3(p.x * 1.6, 3.0, p.y * 1.6), Color(0.1, 0.35, 0.15))
 	for p in [Vector2(-4, -46), Vector2(4, 46), Vector2(-46, -46), Vector2(46, 46), Vector2(0, -22), Vector2(0, 22)]:
-		cyl(parent, 0.8, 5.0, 6.0, Vector3(p.x, 3.0, p.y), Color(0.45, 0.42, 0.38))
+		cyl(parent, 0.8, 5.0, 6.0, Vector3(p.x * 1.6, 3.0, p.y * 1.6), Color(0.45, 0.42, 0.38))

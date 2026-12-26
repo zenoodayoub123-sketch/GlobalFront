@@ -12,7 +12,7 @@ var box: ColorRect
 
 func _ready() -> void:
 	for i in 3:
-		spawn("tank", 0, Vector3(-36 + i * 4, 0.2, 24))
+		spawn("tank", 0, Vector3(-58 + i * 4, 0.2, 43))
 	var ui := CanvasLayer.new()
 	add_child(ui)
 	box = ColorRect.new()

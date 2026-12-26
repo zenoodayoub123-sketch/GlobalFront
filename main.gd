@@ -33,14 +33,14 @@ func _ready() -> void:
 	add_child(ai)
 
 func _build_map() -> void:
-	_box(0, 0, 100, 100, 0.0, Color(0.27, 0.42, 0.22))
-	_box(0, 0, 100, 8, 0.05, Color(0.18, 0.38, 0.62))      # river
-	for x in [-26, 26]:                                     # bridges
+	_box(0, 0, 160, 160, 0.0, Color(0.27, 0.42, 0.22))
+	_box(0, 0, 160, 8, 0.05, Color(0.18, 0.38, 0.62))      # river
+	for x in [-42, 42]:                                     # bridges
 		_box(x, 0, 8, 10, 0.3, Color(0.45, 0.42, 0.38))
-	_box(-34, 34, 16, 16, 0.2, Color(0.25, 0.35, 0.75))    # player base
-	_box(34, -34, 16, 16, 0.2, Color(0.72, 0.25, 0.22))    # enemy base
-	_box(-36, -26, 8, 8, 1.0, Color(0.85, 0.70, 0.20))     # metal
-	_box(36, 26, 8, 8, 1.0, Color(0.85, 0.70, 0.20))
+	_box(-55, 55, 20, 20, 0.2, Color(0.25, 0.35, 0.75))    # player base
+	_box(55, -55, 24, 24, 0.2, Color(0.72, 0.25, 0.22))    # enemy base
+	_box(-58, -40, 8, 8, 1.0, Color(0.85, 0.70, 0.20))     # metal
+	_box(58, 40, 8, 8, 1.0, Color(0.85, 0.70, 0.20))
 
 # x/z is the center, top is the height of the upper face
 func _box(x: float, z: float, width: float, depth: float, top: float, color: Color) -> void:

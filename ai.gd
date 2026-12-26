@@ -32,7 +32,7 @@ func handle_tap(screen: Vector2) -> bool:
 	return true
 
 func _process(delta: float) -> void:
-	label.text = "v8  %s\nالموجة %d بعد %d" % [LEVELS[level].name, wave + 1, int(timer)]
+	label.text = "v9  %s\nالموجة %d بعد %d" % [LEVELS[level].name, wave + 1, int(timer)]
 	var screen := get_viewport().get_visible_rect().size
 	label.add_theme_font_size_override("font_size", int(screen.y / 30.0))
 	label.size = Vector2(screen.y * 0.45, screen.y * 0.12)
@@ -56,13 +56,13 @@ func _send_wave() -> void:
 			target = item.node
 	if target == null:
 		return
-	var count := mini(2 + wave, 24 - enemies)
+	var count := mini(3 + wave * 2, 45 - enemies)
 	for i in count:
 		var kind := "soldier"
 		if i % 3 == 2:
 			kind = "tank"
 		elif i % 3 == 1 and wave > 1:
 			kind = "rocket"
-		var at := Vector3(24 + (i % 5) * 3, 0.2, -30 + int(i / 5.0) * 3)
+		var at := Vector3(40 + (i % 6) * 3, 0.2, -62 + int(i / 6.0) * 3)
 		army.spawn(kind, 1, at).attack(target)
 	builder.message = "العدو يهاجم!"

@@ -4,7 +4,7 @@ signal tapped(screen: Vector2)
 signal box_changed(rect: Rect2)
 signal box_done(rect: Rect2)
 
-var focus := Vector3(-30, 0, 30)
+var focus := Vector3(-50, 0, 50)
 var distance := 45.0
 var touches := {}
 var select_mode := false
@@ -121,6 +121,6 @@ func _goal() -> Vector3:
 	return focus + basis.z * distance
 
 func _apply() -> void:
-	distance = clampf(distance, 15.0, 90.0)
-	focus.x = clampf(focus.x, -50.0, 50.0)
-	focus.z = clampf(focus.z, -50.0, 50.0)
+	distance = clampf(distance, 15.0, 120.0)
+	focus.x = clampf(focus.x, -80.0, 80.0)
+	focus.z = clampf(focus.z, -80.0, 80.0)
