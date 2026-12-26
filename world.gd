@@ -1,6 +1,7 @@
 extends Node2D
 
 const UI = preload("res://ui.gd")
+const Factions = preload("res://factions.gd")
 
 const SAVE := "user://world.json"
 const COSTS := {"auto": 100, "sea": 200, "air": 350, "missile": 150}
@@ -139,9 +140,9 @@ func _process(delta: float) -> void:
 			save()
 	var screen := get_viewport().get_visible_rect().size
 	var font := int(screen.y / 30.0)
-	var text := "v19  اختر دولتك" if mine == "" else "v19  دولك: %d  القوة: %d  المال: %d" % [owned.size(), int(_strength()), int(money)]
+	var text := "v20  اختر دولتك" if mine == "" else "v20  دولك: %d  القوة: %d  المال: %d" % [owned.size(), int(_strength()), int(money)]
 	if chosen != "":
-		text += "\n%s  (قوتها %d)" % [countries[chosen].name, ceili(_power(chosen))]
+		text += "\n%s  (قوتها %d)  دبابتها %s" % [countries[chosen].name, ceili(_power(chosen)), Factions.tank_name(chosen)]
 	info.text = text + ("\n" + report if report != "" else "")
 	info.add_theme_font_size_override("font_size", font)
 	info.position = Vector2(10, 10)
