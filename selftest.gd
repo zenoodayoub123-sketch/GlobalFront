@@ -19,7 +19,8 @@ func _ready() -> void:
 		builder._confirm()
 		spot += 1
 	for item in builder.list:
-		item.left = 0.001
+		if item.type != "hq":
+			item.left = 0.001
 	await get_tree().create_timer(1.0).timeout
 	for key in Buildings.PRODUCTS:
 		builder._train(key)
