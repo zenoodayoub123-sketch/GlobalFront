@@ -1,6 +1,7 @@
 extends Node3D
 
 const CameraRig = preload("res://camera.gd")
+const World = preload("res://world.gd")
 const Models = preload("res://models.gd")
 const Units = preload("res://units.gd")
 const Ai = preload("res://ai.gd")
@@ -10,6 +11,10 @@ func _ready() -> void:
 	var font: FontFile = load("res://font.ttf")
 	font.fallbacks = [ThemeDB.fallback_font]
 	ThemeDB.get_default_theme().default_font = font
+	if World.target == "":
+		add_child(World.new())
+		return
+	RenderingServer.set_default_clear_color(Color(0.08, 0.12, 0.1))
 	Models.scenery(self)
 	_build_map()
 	var light := DirectionalLight3D.new()

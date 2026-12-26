@@ -1,6 +1,7 @@
 extends Node3D
 
 const Structure = preload("res://structure.gd")
+const World = preload("res://world.gd")
 const Models = preload("res://models.gd")
 # power: positive supplies energy, negative consumes it
 const TYPES := {
@@ -100,9 +101,9 @@ func _power() -> Vector2i:
 func _process(delta: float) -> void:
 	if over == "":
 		if not is_instance_valid(enemy_hq):
-			over = "انتصرت! المس للإعادة"
+			over = "انتصرت! المس للعودة إلى العالم"
 		elif not list.any(func(it): return it.type == "hq" and is_instance_valid(it.node)):
-			over = "خسرت! المس للإعادة"
+			over = "خسرت! المس للعودة إلى العالم"
 	list = list.filter(func(it): return is_instance_valid(it.node))
 	if chosen != null and not list.has(chosen):
 		chosen = null
@@ -278,6 +279,7 @@ func _action(index: int) -> void:
 # Returns true when the tap was used by the build system
 func handle_tap(screen: Vector2) -> bool:
 	if over != "":
+		World.finish(not is_instance_valid(enemy_hq))
 		get_tree().reload_current_scene()
 		return true
 	for i in 3:
