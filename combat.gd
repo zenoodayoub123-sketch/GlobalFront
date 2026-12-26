@@ -2,6 +2,9 @@ extends RefCounted
 
 const Sfx = preload("res://sfx.gd")
 
+static var tracer: BoxMesh
+static var fire: StandardMaterial3D
+
 static func material(color: Color, unshaded := false) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
 	m.albedo_color = color
@@ -35,13 +38,15 @@ static func nearest(from: Node3D, reach: float) -> Node3D:
 static func shoot(from: Node3D, to: Node3D, damage: float) -> void:
 	var a := from.position + Vector3(0, 1.2, 0)
 	var b := to.position + Vector3(0, 0.8, 0)
-	var mesh := BoxMesh.new()
-	mesh.size = Vector3(0.12, 0.12, maxf(a.distance_to(b), 0.1))
-	mesh.material = material(Color(1.0, 0.9, 0.4), true)
+	if tracer == null:
+		tracer = BoxMesh.new()
+		tracer.size = Vector3(0.12, 0.12, 1.0)
+		tracer.material = material(Color(1.0, 0.9, 0.4), true)
 	var line := MeshInstance3D.new()
-	line.mesh = mesh
+	line.mesh = tracer
 	from.get_parent().add_child(line)
 	line.look_at_from_position((a + b) / 2.0, b)
+	line.scale.z = maxf(a.distance_to(b), 0.1)
 	from.get_tree().create_timer(0.08).timeout.connect(line.queue_free)
 	Sfx.play(from.get_parent(), "shot")
 	to.take_damage(damage)
@@ -50,7 +55,9 @@ static func explode(parent: Node, at: Vector3, size: float) -> void:
 	var mesh := SphereMesh.new()
 	mesh.radius = size * 0.6
 	mesh.height = size * 1.2
-	mesh.material = material(Color(1.0, 0.55, 0.1), true)
+	if fire == null:
+		fire = material(Color(1.0, 0.55, 0.1), true)
+	mesh.material = fire
 	var ball := MeshInstance3D.new()
 	ball.mesh = mesh
 	ball.position = at

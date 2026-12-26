@@ -21,6 +21,7 @@ var hp := 1.0
 var radius := 1.0
 var cooldown := 0.0
 var repath := 0.0
+var scan := randf() * 0.2
 var target = null
 var path: Array[Vector3] = []
 var ring: MeshInstance3D
@@ -97,6 +98,10 @@ func _process(delta: float) -> void:
 		return
 	cooldown -= delta
 	repath -= delta
+	scan -= delta
+	var look := scan <= 0.0
+	if look:
+		scan = 0.2
 	var stats: Dictionary = STATS[kind]
 	var enemy = null
 	if is_instance_valid(target) and target.air and not anti_air:
@@ -110,11 +115,11 @@ func _process(delta: float) -> void:
 			repath = 1.0
 	else:
 		target = null
-	if not is_instance_valid(target) and team == 0 and path.is_empty():
+	if look and not is_instance_valid(target) and team == 0 and path.is_empty():
 		target = Combat.nearest(self, 16.0)
-	if hunter and not is_instance_valid(target):
+	if look and hunter and not is_instance_valid(target):
 		target = Combat.nearest(self, 1000.0)
-	if enemy == null and cooldown <= 0.0:
+	if look and enemy == null and cooldown <= 0.0:
 		enemy = Combat.nearest(self, stats.range)
 	if enemy != null and cooldown <= 0.0:
 		var bonus := 3.0 if kind == "rocket" and "kind" in enemy and enemy.kind in ["tank", "heavy"] else 1.0

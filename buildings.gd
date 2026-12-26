@@ -43,6 +43,8 @@ var buttons := {}
 var actions: Array = []
 var info: Label
 var message := ""
+var shown := ""
+var age := 0.0
 
 func _ready() -> void:
 	var hq := _add_block(HQ_POSITION, 7.0, 4.5, Color(0.85, 0.9, 1.0), 0, 800.0)
@@ -130,6 +132,13 @@ func _process(delta: float) -> void:
 		chosen = null
 	if moving != null and not list.has(moving):
 		_cancel()
+	if message != shown:
+		shown = message
+		age = 0.0
+	elif message != "":
+		age += delta
+		if age > 4.0:
+			message = ""
 	money += 5.0 * delta
 	for item in list:
 		if not item.get("queue", []).is_empty():

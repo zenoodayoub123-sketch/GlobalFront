@@ -113,6 +113,7 @@ func _economy(delta: float) -> void:
 			Models.building(node, PLAN[missing][0], type.height)
 			built[missing] = node
 			return
+	reserve = reserve.filter(func(u): return is_instance_valid(u))
 	train -= delta
 	if train > 0.0 or reserve.size() >= 20 or money < 120.0:
 		return
