@@ -1,9 +1,9 @@
 extends Node3D
 
 const LEVELS := [
-	{"name": "سهل", "first": 120.0, "every": 60.0},
-	{"name": "متوسط", "first": 80.0, "every": 45.0},
-	{"name": "صعب", "first": 60.0, "every": 30.0},
+	{"name": "سهل", "first": 180.0, "every": 70.0},
+	{"name": "متوسط", "first": 120.0, "every": 55.0},
+	{"name": "صعب", "first": 80.0, "every": 40.0},
 ]
 static var level := 0  # kept after restarting
 
@@ -32,7 +32,7 @@ func handle_tap(screen: Vector2) -> bool:
 	return true
 
 func _process(delta: float) -> void:
-	label.text = "v13  %s\nالموجة %d بعد %d" % [LEVELS[level].name, wave + 1, int(timer)]
+	label.text = "v14  %s\nالموجة %d بعد %d" % [LEVELS[level].name, wave + 1, int(timer)]
 	var screen := get_viewport().get_visible_rect().size
 	label.add_theme_font_size_override("font_size", int(screen.y / 30.0))
 	label.size = Vector2(screen.y * 0.45, screen.y * 0.12)

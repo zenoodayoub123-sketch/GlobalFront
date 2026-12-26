@@ -2,6 +2,7 @@ extends Node3D
 
 const CameraRig = preload("res://camera.gd")
 const Minimap = preload("res://minimap.gd")
+const SelfTest = preload("res://selftest.gd")
 const World = preload("res://world.gd")
 const Models = preload("res://models.gd")
 const Units = preload("res://units.gd")
@@ -12,6 +13,8 @@ func _ready() -> void:
 	var font: FontFile = load("res://font.ttf")
 	font.fallbacks = [ThemeDB.fallback_font]
 	ThemeDB.get_default_theme().default_font = font
+	if OS.has_environment("GF_TEST"):
+		World.target = "TEST"
 	if World.target == "":
 		add_child(World.new())
 		return
@@ -43,6 +46,12 @@ func _ready() -> void:
 	ai.builder = buildings
 	units.ai = ai
 	add_child(ai)
+	if OS.has_environment("GF_TEST"):
+		var test := SelfTest.new()
+		test.army = units
+		test.builder = buildings
+		test.ai = ai
+		add_child(test)
 
 func _build_map() -> void:
 	_box(0, 0, 240, 240, 0.0, Color(0.27, 0.42, 0.22))

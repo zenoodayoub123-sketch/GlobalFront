@@ -30,8 +30,8 @@ var camera
 var army
 var enemy_hq
 var over := ""
-var money := 500.0
-var metal := 200.0
+var money := 700.0
+var metal := 300.0
 var list: Array = []
 var placing := ""  # type shown as a ghost
 var moving = null  # building being moved
@@ -40,7 +40,7 @@ var ghost: MeshInstance3D
 var buttons := {}
 var actions: Array = []
 var info: Label
-var message := "اختر مبنى من الأسفل"
+var message := ""
 
 func _ready() -> void:
 	var hq := _add_block(HQ_POSITION, 7.0, 4.5, Color(0.85, 0.9, 1.0), 0, 800.0)
@@ -107,6 +107,16 @@ func _power() -> Vector2i:
 			supply += power
 	return Vector2i(used, supply)
 
+func _hint() -> String:
+	var built := list.map(func(it): return it.type)
+	if not built.has("power"):
+		return "ابدأ ببناء محطة طاقة"
+	if not built.has("mine"):
+		return "ابنِ منجماً على المربع الأصفر"
+	if not built.has("factory"):
+		return "ابنِ مصنعاً ودرّب دبابات"
+	return "دافع عن قاعدتك ثم دمّر قيادة العدو"
+
 func _process(delta: float) -> void:
 	if over == "":
 		if not is_instance_valid(enemy_hq):
@@ -164,7 +174,7 @@ func _layout() -> void:
 	var power := _power()
 	info.position = Vector2(20, screen.y * 0.16)
 	info.add_theme_font_size_override("font_size", font)
-	info.text = "المال %d   المعدن %d   الطاقة %d/%d\n%s" % [int(money), int(metal), power.x, power.y, message if over == "" else over]
+	info.text = "المال %d   المعدن %d   الطاقة %d/%d\n%s" % [int(money), int(metal), power.x, power.y, over if over != "" else message if message != "" else _hint()]
 
 func _place_label(label: Label, at: Vector2, size: Vector2, font: int) -> void:
 	label.add_theme_font_size_override("font_size", font)
@@ -296,6 +306,7 @@ func _action(index: int) -> void:
 		money += TYPES[item.type].money / 2.0
 		metal += TYPES[item.type].metal / 2.0
 		item.node.remove_from_group("combat")
+		item.node.remove_from_group("obstacle")
 		item.node.queue_free()
 		list.erase(item)
 		chosen = null

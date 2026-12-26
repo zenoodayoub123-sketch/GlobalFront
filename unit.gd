@@ -127,6 +127,21 @@ func _process(delta: float) -> void:
 	if flat.distance_to(next) > 0.01:
 		rotation.y = atan2(flat.x - next.x, flat.z - next.z)
 	flat = flat.move_toward(next, stats.speed * delta)
+	if not air:
+		var blocked := false
+		for o in get_tree().get_nodes_in_group("obstacle"):
+			var away := Vector3(flat.x - o.position.x, 0, flat.z - o.position.z)
+			var gap: float = o.get_meta("radius") + 1.0
+			if away.length() < gap:
+				blocked = true
+				var normal := away.normalized() if away.length() > 0.01 else Vector3.RIGHT
+				var side := Vector3(-normal.z, 0, normal.x)
+				if side.dot(next - flat) < 0.0:
+					side = -side
+				flat = Vector3(o.position.x, 0, o.position.z) + normal * gap + side * stats.speed * delta * 0.5
+		# the goal itself is taken: stop next to it
+		if blocked and path.size() == 1 and flat.distance_to(next) < 6.0:
+			path.clear()
 	position = Vector3(flat.x, 8.0 if air else 0.35 if absf(flat.z) < 5.0 else 0.2, flat.z)
-	if flat.distance_to(next) < 0.05:
+	if not path.is_empty() and flat.distance_to(next) < 0.3:
 		path.remove_at(0)

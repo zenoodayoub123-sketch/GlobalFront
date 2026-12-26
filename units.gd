@@ -10,6 +10,7 @@ var units: Array = []
 var selected: Array = []
 var button: Label
 var box: ColorRect
+var commands: Array = []
 
 func _ready() -> void:
 	for i in 3:
@@ -30,6 +31,14 @@ func _ready() -> void:
 	button.add_theme_stylebox_override("normal", StyleBoxFlat.new())
 	ui.add_child(button)
 	_update_button()
+	for text in ["كل الجيش", "توقف"]:
+		var label := Label.new()
+		label.text = text
+		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		label.add_theme_stylebox_override("normal", StyleBoxFlat.new())
+		ui.add_child(label)
+		commands.append(label)
 	camera.tapped.connect(_on_tap)
 	camera.box_changed.connect(_on_box_changed)
 	camera.box_done.connect(_on_box_done)
@@ -47,7 +56,12 @@ func spawn(kind: String, team: int, at: Vector3) -> Node3D:
 func _process(_delta: float) -> void:
 	var h := get_viewport().get_visible_rect().size.y
 	button.size = Vector2(h * 0.45, h * 0.12)
-	button.add_theme_font_size_override("font_size", int(h / 28.0))
+	button.size = Vector2(h * 0.36, h * 0.11)
+	button.add_theme_font_size_override("font_size", int(h / 34.0))
+	for i in commands.size():
+		commands[i].size = Vector2(h * 0.25, h * 0.11)
+		commands[i].position = Vector2(30 + h * 0.36 + i * (h * 0.25 + 10), 20)
+		commands[i].add_theme_font_size_override("font_size", int(h / 34.0))
 	units = units.filter(func(u): return is_instance_valid(u))
 	selected = selected.filter(func(u): return is_instance_valid(u))
 
@@ -64,6 +78,13 @@ func _on_tap(screen: Vector2) -> void:
 	if button.get_global_rect().has_point(screen):
 		camera.select_mode = not camera.select_mode
 		_update_button()
+		return
+	if commands[0].get_global_rect().has_point(screen):
+		_select(units.duplicate())
+		return
+	if commands[1].get_global_rect().has_point(screen):
+		for unit in selected:
+			unit.move_to(unit.position)
 		return
 	if minimap.handle_tap(screen):
 		return

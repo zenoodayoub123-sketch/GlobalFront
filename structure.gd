@@ -14,6 +14,8 @@ var bar: MeshInstance3D
 
 func _ready() -> void:
 	add_to_group("combat")
+	add_to_group("obstacle")
+	set_meta("radius", radius)
 	hp = max_hp
 	bar = Combat.health_bar(self, mesh.size.y / 2.0 + 1.0, team)
 	bar.scale.x = 2.0
@@ -23,6 +25,7 @@ func take_damage(amount: float) -> void:
 	bar.scale.x = clampf(hp / max_hp, 0.01, 1.0) * 2.0
 	if hp <= 0.0:
 		remove_from_group("combat")
+		remove_from_group("obstacle")
 		Combat.explode(get_parent(), position, radius)
 		queue_free()
 
