@@ -1,17 +1,18 @@
 extends Node3D
 
+const Structure = preload("res://structure.gd")
+const Models = preload("res://models.gd")
 # power: positive supplies energy, negative consumes it
 const TYPES := {
-	"power": {"name": "POWER", "money": 150, "metal": 50, "power": 20, "time": 6.0, "size": 5.0, "height": 2.5, "color": Color(0.95, 0.75, 0.2)},
-	"mine": {"name": "MINE", "money": 200, "metal": 0, "power": -5, "time": 8.0, "size": 5.0, "height": 2.0, "color": Color(0.55, 0.4, 0.3)},
-	"barracks": {"name": "BARRACKS", "money": 200, "metal": 80, "power": -5, "time": 8.0, "size": 6.0, "height": 2.5, "color": Color(0.3, 0.65, 0.55)},
-	"factory": {"name": "FACTORY", "money": 350, "metal": 150, "power": -10, "time": 12.0, "size": 7.0, "height": 3.5, "color": Color(0.5, 0.45, 0.8)},
+	"power": {"name": "طاقة", "money": 150, "metal": 50, "power": 20, "time": 6.0, "size": 5.0, "height": 2.5, "color": Color(0.95, 0.75, 0.2)},
+	"mine": {"name": "منجم", "money": 200, "metal": 0, "power": -5, "time": 8.0, "size": 5.0, "height": 2.0, "color": Color(0.55, 0.4, 0.3)},
+	"barracks": {"name": "ثكنة", "money": 200, "metal": 80, "power": -5, "time": 8.0, "size": 6.0, "height": 2.5, "color": Color(0.3, 0.65, 0.55)},
+	"factory": {"name": "مصنع", "money": 350, "metal": 150, "power": -10, "time": 12.0, "size": 7.0, "height": 3.5, "color": Color(0.5, 0.45, 0.8)},
 }
-const Structure = preload("res://structure.gd")
 const PRODUCTS := {
-	"soldier": {"from": "hq", "money": 60, "metal": 0, "time": 4.0},
-	"rocket": {"from": "barracks", "money": 100, "metal": 20, "time": 6.0},
-	"tank": {"from": "factory", "money": 200, "metal": 80, "time": 9.0},
+	"soldier": {"name": "جندي", "from": "hq", "money": 60, "metal": 0, "time": 4.0},
+	"rocket": {"name": "صاروخي", "from": "barracks", "money": 100, "metal": 20, "time": 6.0},
+	"tank": {"name": "دبابة", "from": "factory", "money": 200, "metal": 80, "time": 9.0},
 }
 const HQ_POSITION := Vector3(-34, 0, 34)
 const DEPOSITS: Array[Vector3] = [Vector3(-36, 0, -26), Vector3(36, 0, 26)]
@@ -23,44 +24,49 @@ var over := ""
 var money := 500.0
 var metal := 200.0
 var list: Array = []
-var placing := ""
+var placing := ""  # type shown as a ghost
+var moving = null  # building being moved
+var chosen = null  # selected building
+var ghost: MeshInstance3D
 var buttons := {}
+var actions: Array = []
 var info: Label
-var message := "Choose a building, then tap the ground"
+var message := "اختر مبنى من الأسفل"
 
 func _ready() -> void:
 	var hq := _add_block(HQ_POSITION, 7.0, 4.5, Color(0.85, 0.9, 1.0), 0, 800.0)
+	Models.building(hq, "hq", 4.5)
 	list.append({"type": "hq", "position": HQ_POSITION, "size": 7.0, "left": 0.0, "node": hq})
 	enemy_hq = _add_block(Vector3(34, 0.2, -34), 7.0, 4.5, Color(0.6, 0.2, 0.2), 1, 800.0)
+	Models.building(enemy_hq, "hq", 4.5)
 	for at in [Vector3(21, 0, -20), Vector3(32, 0, -18)]:
-		var turret = _add_block(at, 3.0, 3.0, Color(0.8, 0.3, 0.25), 1, 250.0)
+		var turret = _add_block(at, 3.0, 2.0, Color(0.8, 0.3, 0.25), 1, 250.0)
 		turret.damage = 10.0
+		Models.building(turret, "turret", 2.0)
 	for i in 3:
 		army.spawn("soldier", 1, Vector3(24 + i * 3, 0.2, -26))
 		army.spawn("tank", 1, Vector3(36 + i * 3, 0.2, -26))
 	var ui := CanvasLayer.new()
 	add_child(ui)
-	info = Label.new()
-	info.position = Vector2(20, 100)
+	info = _label(ui, "")
+	info.remove_theme_stylebox_override("normal")
 	info.add_theme_constant_override("outline_size", 8)
 	info.add_theme_color_override("font_outline_color", Color.BLACK)
-	ui.add_child(info)
-	for key in TYPES:
-		var button := Label.new()
-		button.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		button.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		button.add_theme_stylebox_override("normal", StyleBoxFlat.new())
-		button.text = "%s\n$%d  M%d" % [TYPES[key].name, TYPES[key].money, TYPES[key].metal]
-		ui.add_child(button)
-		buttons[key] = button
-	for key in PRODUCTS:
-		var button := Label.new()
-		button.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		button.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		button.add_theme_stylebox_override("normal", StyleBoxFlat.new())
-		button.text = "+%s\n$%d  M%d" % [key.to_upper(), PRODUCTS[key].money, PRODUCTS[key].metal]
-		ui.add_child(button)
-		buttons[key] = button
+	for set_of in [TYPES, PRODUCTS]:
+		for key in set_of:
+			var item: Dictionary = set_of[key]
+			buttons[key] = _label(ui, "%s\n%d$  %d معدن" % [item.name, item.money, item.metal])
+	for i in 3:
+		actions.append(_label(ui, ""))
+
+func _label(ui: CanvasLayer, text: String) -> Label:
+	var label := Label.new()
+	label.text = text
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	label.add_theme_stylebox_override("normal", StyleBoxFlat.new())
+	ui.add_child(label)
+	return label
 
 func _add_block(at: Vector3, size: float, height: float, color: Color, team := 0, hp := 300.0) -> MeshInstance3D:
 	var mesh := BoxMesh.new()
@@ -93,21 +99,23 @@ func _power() -> Vector2i:
 func _process(delta: float) -> void:
 	if over == "":
 		if not is_instance_valid(enemy_hq):
-			over = "VICTORY! Tap to restart"
+			over = "انتصرت! المس للإعادة"
 		elif not list.any(func(it): return it.type == "hq" and is_instance_valid(it.node)):
-			over = "DEFEAT! Tap to restart"
+			over = "خسرت! المس للإعادة"
 	list = list.filter(func(it): return is_instance_valid(it.node))
-	for it in list:
-		if it.get("making", "") != "":
-			message = "Training %s... %d" % [it.making, ceili(it.timer)]
+	if chosen != null and not list.has(chosen):
+		chosen = null
+	if moving != null and not list.has(moving):
+		_cancel()
 	money += 5.0 * delta
 	for item in list:
-		if item.get("making", "") != "" and item.left <= 0.0:
+		if item.get("making", "") != "":
+			message = "جاري تدريب %s... %d" % [PRODUCTS[item.making].name, ceili(item.timer)]
 			item.timer -= delta
 			if item.timer <= 0.0:
 				var out: Vector3 = item.position + Vector3(randf_range(-2.0, 2.0), 0.2, -item.size / 2.0 - 2.0)
 				army.spawn(item.making, 0, out)
-				message = "%s is ready!" % item.making
+				message = "%s جاهز" % PRODUCTS[item.making].name
 				item.making = ""
 		if item.left > 0.0:
 			item.left -= delta
@@ -116,50 +124,121 @@ func _process(delta: float) -> void:
 			item.node.position.y = item.base + TYPES[item.type].height * progress / 2.0
 		elif item.type == "mine":
 			metal += 4.0 * delta
+	if placing != "":
+		ghost.material_override.albedo_color = Color(0.2, 1, 0.3, 0.5) if _error(ghost.position) == "" else Color(1, 0.2, 0.2, 0.5)
+	_layout()
+
+func _layout() -> void:
 	var screen := get_viewport().get_visible_rect().size
 	var height := screen.y * 0.13
 	var font := int(screen.y / 30.0)
-	var i := 0
-	for key in buttons:
-		var product := PRODUCTS.has(key)
-		var columns := PRODUCTS.size() if product else TYPES.size()
+	var keys := buttons.keys()
+	for i in keys.size():
+		var product := PRODUCTS.has(keys[i])
+		var width := screen.x / (PRODUCTS.size() if product else TYPES.size())
 		var column := i - TYPES.size() if product else i
-		var width := screen.x / columns
-		var button: Label = buttons[key]
-		button.position = Vector2(column * width + 3, screen.y - (height + 6) * (2 if product else 1))
-		button.size = Vector2(width - 6, height)
-		button.add_theme_font_size_override("font_size", font)
-		button.modulate = Color(0.5, 1.0, 0.5) if key == placing else Color.WHITE
-		i += 1
+		_place_label(buttons[keys[i]], Vector2(column * width, screen.y - (height + 6) * (2 if product else 1)), Vector2(width - 6, height), font)
+	var names := ["تأكيد", "تدوير", "إلغاء"] if placing != "" else ["نقل", "تدوير", "حذف"]
+	for i in 3:
+		actions[i].visible = placing != "" or chosen != null
+		actions[i].text = names[i]
+		actions[i].modulate = [Color(0.5, 1, 0.5), Color.WHITE, Color(1, 0.5, 0.5)][i]
+		_place_label(actions[i], Vector2(screen.x * (0.2 + 0.2 * i), screen.y - (height + 6) * 3), Vector2(screen.x * 0.2 - 8, height), font)
 	var power := _power()
 	info.position = Vector2(20, screen.y * 0.16)
 	info.add_theme_font_size_override("font_size", font)
-	info.text = "Money %d   Metal %d   Power %d/%d\n%s" % [int(money), int(metal), power.x, power.y, message if over == "" else over]
+	info.text = "المال %d   المعدن %d   الطاقة %d/%d\n%s" % [int(money), int(metal), power.x, power.y, message if over == "" else over]
 
-# Returns true when the tap was used by the build system
-func handle_tap(screen: Vector2) -> bool:
-	if over != "":
-		get_tree().reload_current_scene()
-		return true
-	for key in buttons:
-		if buttons[key].get_global_rect().has_point(screen):
-			if PRODUCTS.has(key):
-				_train(key)
-				return true
-			placing = "" if placing == key else key
-			message = "" if placing == "" else "Tap a yellow deposit" if key == "mine" else "Tap near your HQ"
-			return true
-	if placing == "":
-		return false
+func _place_label(label: Label, at: Vector2, size: Vector2, font: int) -> void:
+	label.add_theme_font_size_override("font_size", font)
+	label.position = at
+	label.size = size
+
+func _ground(screen: Vector2) -> Vector3:
 	var hit = Plane(Vector3.UP, 0).intersects_ray(camera.project_ray_origin(screen), camera.project_ray_normal(screen))
-	if hit != null:
-		_try_place(hit)
-	return true
+	return HQ_POSITION if hit == null else hit
+
+# Used by the camera: dragging that starts on the ghost moves the ghost
+func grabs(screen: Vector2) -> bool:
+	return placing != "" and camera.unproject_position(ghost.position).distance_to(screen) < get_viewport().get_visible_rect().size.y * 0.15
+
+func move_ghost(screen: Vector2) -> void:
+	var at := _ground(screen)
+	if placing == "mine":
+		for deposit in DEPOSITS:
+			if at.distance_to(deposit) < 7.0:
+				at = deposit
+	ghost.position = Vector3(at.x, TYPES[placing].height / 2.0 + (1.0 if placing == "mine" else 0.2), at.z)
+
+func _start(type: String, screen: Vector2) -> void:
+	_cancel()
+	placing = type
+	var size: float = TYPES[type].size
+	var mesh := BoxMesh.new()
+	mesh.size = Vector3(size, TYPES[type].height, size)
+	ghost = MeshInstance3D.new()
+	ghost.mesh = mesh
+	var material := StandardMaterial3D.new()
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	ghost.material_override = material
+	add_child(ghost)
+	move_ghost(screen)
+	message = "اسحب المبنى لمكانه ثم اضغط تأكيد"
+
+func _cancel() -> void:
+	if placing != "":
+		ghost.queue_free()
+	placing = ""
+	moving = null
+	chosen = null
+
+func _error(at: Vector3) -> String:
+	var type: Dictionary = TYPES[placing]
+	var half: float = type.size / 2.0
+	if placing == "mine":
+		if not DEPOSITS.any(func(d): return Vector2(d.x - at.x, d.z - at.z).length() < 1.0):
+			return "المنجم يوضع على المربع الأصفر"
+	elif Vector2(at.x - HQ_POSITION.x, at.z - HQ_POSITION.z).length() > 24.0 or at.z - half < 5.0 or absf(at.x) + half > 50.0 or absf(at.z) + half > 50.0:
+		return "بعيد عن مركز القيادة أو خارج الخريطة"
+	for item in list:
+		var gap: float = (type.size + item.size) / 2.0
+		if not is_same(item, moving) and absf(at.x - item.position.x) < gap and absf(at.z - item.position.z) < gap:
+			return "المكان مشغول"
+	return ""
+
+func _confirm() -> void:
+	var type: Dictionary = TYPES[placing]
+	var at := Vector3(ghost.position.x, 0, ghost.position.z)
+	var error := _error(at)
+	if error == "" and moving == null:
+		var power := _power()
+		if money < type.money or metal < type.metal:
+			error = "الموارد لا تكفي"
+		elif type.power < 0 and power.x - type.power > power.y:
+			error = "الطاقة لا تكفي: ابنِ محطة طاقة"
+	if error != "":
+		message = error
+		return
+	var base := 1.0 if placing == "mine" else 0.2
+	if moving == null:
+		money -= type.money
+		metal -= type.metal
+		var node := _add_block(Vector3(at.x, base, at.z), type.size, type.height, type.color)
+		Models.building(node, placing, type.height)
+		node.rotation.y = ghost.rotation.y
+		list.append({"type": placing, "position": at, "size": type.size, "left": type.time, "node": node, "base": base})
+	else:
+		moving.position = at
+		moving.node.position.x = at.x
+		moving.node.position.z = at.z
+		moving.node.rotation.y = ghost.rotation.y
+	message = "تم"
+	_cancel()
 
 func _train(kind: String) -> void:
 	var product: Dictionary = PRODUCTS[kind]
 	if money < product.money or metal < product.metal:
-		message = "Not enough resources"
+		message = "الموارد لا تكفي"
 		return
 	for item in list:
 		if item.type == product.from and item.left <= 0.0 and item.get("making", "") == "":
@@ -167,42 +246,61 @@ func _train(kind: String) -> void:
 			metal -= product.metal
 			item.making = kind
 			item.timer = product.time
-			message = "Training %s..." % kind
 			return
-	message = "Need a free %s" % product.from.to_upper()
+	message = "تحتاج %s غير مشغول" % ("مركز قيادة" if product.from == "hq" else TYPES[product.from].name)
 
-func _try_place(at: Vector3) -> void:
-	var type: Dictionary = TYPES[placing]
-	var power := _power()
-	if money < type.money or metal < type.metal:
-		message = "Not enough resources"
+func _action(index: int) -> void:
+	if placing != "":
+		if index == 0:
+			_confirm()
+		elif index == 1:
+			ghost.rotation.y += PI / 2.0
+		else:
+			_cancel()
 		return
-	if type.power < 0 and power.x - type.power > power.y:
-		message = "Not enough power: build POWER first"
-		return
-	if placing == "mine":
-		var found := false
-		for deposit in DEPOSITS:
-			if at.distance_to(deposit) < 7.0:
-				at = deposit
-				found = true
-		if not found:
-			message = "Mine must be on a yellow deposit"
-			return
+	var item: Dictionary = chosen
+	if index == 0:
+		_start(item.type, camera.unproject_position(item.node.position))
+		moving = item
+		ghost.rotation.y = item.node.rotation.y
+	elif index == 1:
+		item.node.rotation.y += PI / 2.0
 	else:
-		var half: float = type.size / 2.0
-		if at.distance_to(HQ_POSITION) > 24.0 or at.z - half < 5.0 or absf(at.x) + half > 50.0 or absf(at.z) + half > 50.0:
-			message = "Too far from HQ or outside the map"
-			return
+		money += TYPES[item.type].money / 2.0
+		metal += TYPES[item.type].metal / 2.0
+		item.node.remove_from_group("combat")
+		item.node.queue_free()
+		list.erase(item)
+		chosen = null
+		message = "حُذف المبنى واستُرجع نصف ثمنه"
+
+# Returns true when the tap was used by the build system
+func handle_tap(screen: Vector2) -> bool:
+	if over != "":
+		get_tree().reload_current_scene()
+		return true
+	for i in 3:
+		if actions[i].visible and actions[i].get_global_rect().has_point(screen):
+			_action(i)
+			return true
+	for key in buttons:
+		if buttons[key].get_global_rect().has_point(screen):
+			if PRODUCTS.has(key):
+				_train(key)
+			else:
+				_start(key, get_viewport().get_visible_rect().size / 2.0)
+			return true
+	if placing != "":
+		move_ghost(screen)
+		return true
+	return false
+
+# Select one of your buildings (not the HQ)
+func pick(screen: Vector2) -> bool:
+	chosen = null
 	for item in list:
-		var gap: float = (type.size + item.size) / 2.0
-		if absf(at.x - item.position.x) < gap and absf(at.z - item.position.z) < gap:
-			message = "Space is occupied"
-			return
-	money -= type.money
-	metal -= type.metal
-	var base := Vector3(at.x, 1.0 if placing == "mine" else 0.2, at.z)
-	var node := _add_block(base, type.size, type.height, type.color)
-	list.append({"type": placing, "position": at, "size": type.size, "left": type.time, "node": node, "base": base.y})
-	message = "Building %s..." % type.name
-	placing = ""
+		if item.type != "hq" and camera.unproject_position(item.node.position).distance_to(screen) < get_viewport().get_visible_rect().size.y * 0.09:
+			chosen = item
+			message = TYPES[item.type].name
+			return true
+	return false

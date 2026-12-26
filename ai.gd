@@ -1,9 +1,9 @@
 extends Node3D
 
 const LEVELS := [
-	{"name": "EASY", "first": 120.0, "every": 60.0},
-	{"name": "NORMAL", "first": 80.0, "every": 45.0},
-	{"name": "HARD", "first": 60.0, "every": 30.0},
+	{"name": "سهل", "first": 120.0, "every": 60.0},
+	{"name": "متوسط", "first": 80.0, "every": 45.0},
+	{"name": "صعب", "first": 60.0, "every": 30.0},
 ]
 static var level := 0  # kept after restarting
 
@@ -32,7 +32,7 @@ func handle_tap(screen: Vector2) -> bool:
 	return true
 
 func _process(delta: float) -> void:
-	label.text = "v7  %s\nWave %d in %ds" % [LEVELS[level].name, wave + 1, int(timer)]
+	label.text = "v8  %s\nالموجة %d بعد %d" % [LEVELS[level].name, wave + 1, int(timer)]
 	var screen := get_viewport().get_visible_rect().size
 	label.add_theme_font_size_override("font_size", int(screen.y / 30.0))
 	label.size = Vector2(screen.y * 0.45, screen.y * 0.12)
@@ -65,4 +65,4 @@ func _send_wave() -> void:
 			kind = "rocket"
 		var at := Vector3(24 + (i % 5) * 3, 0.2, -30 + int(i / 5.0) * 3)
 		army.spawn(kind, 1, at).attack(target)
-	builder.message = "Enemy attack incoming!"
+	builder.message = "العدو يهاجم!"

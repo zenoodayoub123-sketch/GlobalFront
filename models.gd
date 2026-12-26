@@ -1,0 +1,73 @@
+extends RefCounted
+
+static func part(parent: Node3D, mesh: PrimitiveMesh, at: Vector3, color: Color) -> void:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = color
+	mesh.material = m
+	var node := MeshInstance3D.new()
+	node.mesh = mesh
+	node.position = at
+	parent.add_child(node)
+
+static func box(parent: Node3D, size: Vector3, at: Vector3, color: Color) -> void:
+	var mesh := BoxMesh.new()
+	mesh.size = size
+	part(parent, mesh, at, color)
+
+static func cyl(parent: Node3D, top: float, bottom: float, height: float, at: Vector3, color: Color) -> void:
+	var mesh := CylinderMesh.new()
+	mesh.top_radius = top
+	mesh.bottom_radius = bottom
+	mesh.height = height
+	part(parent, mesh, at, color)
+
+static func unit(node: Node3D, kind: String, color: Color) -> void:
+	var dark := Color(0.12, 0.12, 0.12)
+	if kind == "tank":
+		for x in [-0.8, 0.8]:
+			box(node, Vector3(0.45, 0.55, 2.5), Vector3(x, 0.4, 0), dark)
+		box(node, Vector3(1.4, 0.6, 2.2), Vector3(0, 0.75, 0), color)
+		cyl(node, 0.55, 0.7, 0.5, Vector3(0, 1.3, 0.2), color.lightened(0.2))
+		box(node, Vector3(0.2, 0.2, 1.7), Vector3(0, 1.35, -1.0), dark)
+	else:
+		cyl(node, 0.28, 0.35, 0.9, Vector3(0, 0.7, 0), color)
+		var head := SphereMesh.new()
+		head.radius = 0.28
+		head.height = 0.56
+		part(node, head, Vector3(0, 1.45, 0), Color(0.85, 0.65, 0.5))
+		var big := 0.3 if kind == "rocket" else 0.12
+		box(node, Vector3(big, big, 1.2), Vector3(0.35, 1.0, -0.4), dark)
+
+# "node" is centered on its main block, "h" is that block's height
+static func building(node: Node3D, type: String, h: float) -> void:
+	var top := h / 2.0
+	var grey := Color(0.75, 0.75, 0.78)
+	match type:
+		"hq":
+			box(node, Vector3(4, 1.5, 4), Vector3(0, top + 0.75, 0), grey)
+			cyl(node, 0.1, 0.1, 4.0, Vector3(0, top + 3.0, 0), grey)
+			box(node, Vector3(1.8, 1.0, 0.1), Vector3(0.9, top + 4.4, 0), Color(1, 0.8, 0.2))
+		"power":
+			for x in [-1.2, 1.2]:
+				cyl(node, 0.7, 1.1, 2.5, Vector3(x, top + 1.2, 0), grey)
+		"mine":
+			cyl(node, 0.2, 1.6, 3.0, Vector3(0, top + 1.5, 0), Color(0.35, 0.3, 0.25))
+		"barracks":
+			var roof := PrismMesh.new()
+			roof.size = Vector3(6.2, 1.8, 6.2)
+			part(node, roof, Vector3(0, top + 0.9, 0), Color(0.25, 0.4, 0.25))
+		"factory":
+			box(node, Vector3(7, 0.6, 2), Vector3(0, top + 0.3, -1), grey)
+			for x in [-2.0, 2.0]:
+				cyl(node, 0.5, 0.6, 3.0, Vector3(x, top + 1.5, 2), Color(0.3, 0.3, 0.32))
+			box(node, Vector3(3, 2.2, 0.2), Vector3(0, -top + 1.1, -3.55), Color(0.15, 0.15, 0.15))
+		"turret":
+			cyl(node, 0.9, 1.1, 1.0, Vector3(0, top + 0.5, 0), grey)
+			box(node, Vector3(0.35, 0.35, 2.2), Vector3(0, top + 0.7, 1.2), Color(0.15, 0.15, 0.15))
+
+static func scenery(parent: Node3D) -> void:
+	for p in [Vector2(-46, 12), Vector2(-40, 14), Vector2(-12, 30), Vector2(-8, 36), Vector2(-14, 40), Vector2(10, 16), Vector2(46, 12), Vector2(12, -30), Vector2(8, -38), Vector2(16, -40), Vector2(-10, -16), Vector2(-46, -12), Vector2(46, -12), Vector2(40, -14)]:
+		cyl(parent, 0.3, 0.4, 1.5, Vector3(p.x, 0.7, p.y), Color(0.4, 0.26, 0.15))
+		cyl(parent, 0.0, 1.8, 3.5, Vector3(p.x, 3.0, p.y), Color(0.1, 0.35, 0.15))
+	for p in [Vector2(-4, -46), Vector2(4, 46), Vector2(-46, -46), Vector2(46, 46), Vector2(0, -22), Vector2(0, 22)]:
+		cyl(parent, 0.8, 5.0, 6.0, Vector3(p.x, 3.0, p.y), Color(0.45, 0.42, 0.38))

@@ -1,6 +1,7 @@
 extends Node3D
 
 const Combat = preload("res://combat.gd")
+const Models = preload("res://models.gd")
 const STATS := {
 	"soldier": {"hp": 40.0, "damage": 5.0, "reload": 0.7, "range": 7.0, "speed": 7.0, "size": Vector3(0.7, 1.4, 0.7)},
 	"rocket": {"hp": 35.0, "damage": 8.0, "reload": 1.2, "range": 8.0, "speed": 6.0, "size": Vector3(0.7, 1.4, 1.2)},
@@ -27,12 +28,10 @@ func _ready() -> void:
 	disc.height = 0.1
 	ring = _part(disc, 0.1, Color(1.0, 1.0, 0.4))
 	ring.visible = false
-	var body := BoxMesh.new()
-	body.size = STATS[kind].size
 	var color := Color(0.3, 0.55, 0.95) if team == 0 else Color(0.9, 0.35, 0.3)
 	if kind == "rocket":
 		color = color.darkened(0.35)
-	_part(body, body.size.y / 2.0 + 0.2, color)
+	Models.unit(self, kind, color)
 	bar = Combat.health_bar(self, 2.4, team)
 
 func _part(mesh: PrimitiveMesh, y: float, color: Color) -> MeshInstance3D:
@@ -48,6 +47,7 @@ func take_damage(amount: float) -> void:
 	bar.scale.x = clampf(hp / STATS[kind].hp, 0.01, 1.0)
 	if hp <= 0.0:
 		remove_from_group("combat")
+		Combat.explode(get_parent(), position, radius)
 		queue_free()
 
 func move_to(at: Vector3) -> void:

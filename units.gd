@@ -51,7 +51,7 @@ func _process(_delta: float) -> void:
 	selected = selected.filter(func(u): return is_instance_valid(u))
 
 func _update_button() -> void:
-	button.text = "SELECT: ON" if camera.select_mode else "SELECT: OFF"
+	button.text = "تحديد: مفعّل" if camera.select_mode else "تحديد المجموعة"
 	button.modulate = Color(0.5, 1.0, 0.5) if camera.select_mode else Color.WHITE
 
 func _select(list: Array) -> void:
@@ -78,6 +78,9 @@ func _on_tap(screen: Vector2) -> void:
 	if best != null:
 		_select([best])
 		return
+	if selected.is_empty() and builder.pick(screen):
+		return
+	builder.chosen = null
 	for other in get_tree().get_nodes_in_group("combat"):
 		if other.team == 1 and camera.unproject_position(other.position).distance_to(screen) < get_viewport().get_visible_rect().size.y * 0.09:
 			# with nothing selected, the whole army attacks

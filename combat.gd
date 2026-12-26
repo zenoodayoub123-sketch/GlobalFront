@@ -42,3 +42,16 @@ static func shoot(from: Node3D, to: Node3D, damage: float) -> void:
 	line.look_at_from_position((a + b) / 2.0, b)
 	from.get_tree().create_timer(0.08).timeout.connect(line.queue_free)
 	to.take_damage(damage)
+
+static func explode(parent: Node, at: Vector3, size: float) -> void:
+	var mesh := SphereMesh.new()
+	mesh.radius = size * 0.6
+	mesh.height = size * 1.2
+	mesh.material = material(Color(1.0, 0.55, 0.1), true)
+	var ball := MeshInstance3D.new()
+	ball.mesh = mesh
+	ball.position = at
+	parent.add_child(ball)
+	var tween := ball.create_tween()
+	tween.tween_property(ball, "scale", Vector3.ONE * 2.5, 0.25)
+	tween.tween_callback(ball.queue_free)

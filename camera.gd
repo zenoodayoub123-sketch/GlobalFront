@@ -11,6 +11,8 @@ var select_mode := false
 var start := Vector2.ZERO
 var moved := false
 var multi := false
+var builder
+var grabbing := false
 var browser = null
 
 func _ready() -> void:
@@ -83,10 +85,15 @@ func _press(at: Vector2) -> void:
 	start = at
 	moved = false
 	multi = false
+	grabbing = builder != null and builder.grabs(at)
 
 func _drag(at: Vector2, relative: Vector2) -> void:
 	if at.distance_to(start) > get_viewport().get_visible_rect().size.y * 0.035:
 		moved = true
+	if grabbing:
+		if moved and not multi:
+			builder.move_ghost(at)
+		return
 	if not select_mode:
 		if moved:
 			_pan(relative)

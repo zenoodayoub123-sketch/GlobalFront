@@ -1,11 +1,16 @@
 extends Node3D
 
 const CameraRig = preload("res://camera.gd")
+const Models = preload("res://models.gd")
 const Units = preload("res://units.gd")
 const Ai = preload("res://ai.gd")
 const Buildings = preload("res://buildings.gd")
 
 func _ready() -> void:
+	var font: FontFile = load("res://font.ttf")
+	font.fallbacks = [ThemeDB.fallback_font]
+	ThemeDB.get_default_theme().default_font = font
+	Models.scenery(self)
 	_build_map()
 	var light := DirectionalLight3D.new()
 	light.rotation_degrees = Vector3(-55, 30, 0)
@@ -18,6 +23,7 @@ func _ready() -> void:
 	var buildings := Buildings.new()
 	buildings.camera = camera
 	units.builder = buildings
+	camera.builder = buildings
 	buildings.army = units
 	add_child(buildings)
 	var ai := Ai.new()
