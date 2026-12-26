@@ -41,7 +41,7 @@ static func shoot(from: Node3D, to: Node3D, damage: float) -> void:
 	var b := to.position + Vector3(0, 0.8, 0)
 	var parent := from.get_parent()
 	var kind = from.get("kind")
-	Sfx.play(parent, "shot")
+	Sfx.play(parent, "cannon" if kind in ["tank", "heavy", "artillery"] else "shot")
 	if kind in ["tank", "heavy", "artillery"]:
 		_fire_shell(parent, a + (b - a).normalized() * 2.2, b, to, damage, from.team, kind == "artillery")
 		return

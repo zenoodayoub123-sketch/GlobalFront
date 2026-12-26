@@ -8,6 +8,7 @@ const Models = preload("res://models.gd")
 const Units = preload("res://units.gd")
 const Ai = preload("res://ai.gd")
 const Buildings = preload("res://buildings.gd")
+const Commander = preload("res://commander.gd")
 
 func _ready() -> void:
 	var font: FontFile = load("res://font.ttf")
@@ -60,11 +61,17 @@ func _ready() -> void:
 	ai.builder = buildings
 	units.ai = ai
 	add_child(ai)
+	var commander := Commander.new()
+	commander.camera = camera
+	commander.builder = buildings
+	units.commander = commander
+	add_child(commander)
 	if OS.has_environment("GF_TEST"):
 		var test := SelfTest.new()
 		test.army = units
 		test.builder = buildings
 		test.ai = ai
+		test.commander = commander
 		add_child(test)
 
 func _build_map() -> void:

@@ -25,6 +25,8 @@ func take_damage(amount: float) -> void:
 	bar.scale.x = clampf(hp / max_hp, 0.01, 1.0) * 2.0
 	if hp <= 0.0:
 		remove_from_group("combat")
+		if team == 1:
+			get_tree().call_group("commander", "add_points", 3)
 		remove_from_group("obstacle")
 		Combat.explode(get_parent(), position, radius)
 		queue_free()

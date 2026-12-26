@@ -6,6 +6,7 @@ const Buildings = preload("res://buildings.gd")
 var army
 var builder
 var ai
+var commander
 var time := 0.0
 var checked := false
 var finished := false
@@ -43,6 +44,9 @@ func _process(delta: float) -> void:
 		ai._send_wave()
 		for unit in army.units:
 			unit.attack(builder.enemy_hq)
+		# run both commander powers
+		commander.airstrike(Vector3(85, 0, -70))
+		commander.barrage(Vector3(85, 0, -85))
 	if time > 47.0 and checked and not finished:
 		finished = true
 		print("SELFTEST done")

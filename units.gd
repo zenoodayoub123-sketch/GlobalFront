@@ -8,6 +8,7 @@ var camera
 var builder
 var ai
 var minimap
+var commander
 var units: Array = []
 var selected: Array = []
 var button: Label
@@ -91,6 +92,8 @@ func _on_tap(screen: Vector2) -> void:
 	if minimap.handle_tap(screen):
 		return
 	if ai.handle_tap(screen):
+		return
+	if commander.handle_tap(screen):
 		return
 	if builder.handle_tap(screen):
 		return

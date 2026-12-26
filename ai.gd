@@ -47,7 +47,7 @@ func handle_tap(screen: Vector2) -> bool:
 	return true
 
 func _process(delta: float) -> void:
-	label.text = "v21  %s  FPS %d\nالموجة %d بعد %d" % [LEVELS[level].name, Engine.get_frames_per_second(), wave + 1, int(timer)]
+	label.text = "v22  %s  FPS %d\nالموجة %d بعد %d" % [LEVELS[level].name, Engine.get_frames_per_second(), wave + 1, int(timer)]
 	var screen := get_viewport().get_visible_rect().size
 	label.add_theme_font_size_override("font_size", int(screen.y / 30.0))
 	label.size = Vector2(screen.y * 0.45, screen.y * 0.12)

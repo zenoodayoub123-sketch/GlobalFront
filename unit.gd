@@ -64,6 +64,8 @@ func take_damage(amount: float) -> void:
 	bar.scale.x = clampf(hp / STATS[kind].hp, 0.01, 1.0)
 	if hp <= 0.0:
 		remove_from_group("combat")
+		if team == 1:
+			get_tree().call_group("commander", "add_points", 1)
 		Combat.explode(get_parent(), position, radius)
 		if not air:
 			Fx.wreck(self)
