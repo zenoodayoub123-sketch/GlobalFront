@@ -50,6 +50,9 @@ jobs:
           ~/engine/godot --headless --import
           ~/engine/godot --headless --quit-after 30 2>&1 | tee run.log
           if grep -q "SCRIPT ERROR" run.log; then exit 1; fi
+          GF_TEST=1 timeout 600 ~/engine/godot --headless --fixed-fps 30 --quit-after 1500 2>&1 | tee test.log
+          if grep -q "SCRIPT ERROR" test.log; then exit 1; fi
+          grep -q "SELFTEST done" test.log
           ~/engine/godot --headless --export-release Web build/index.html
           test -f build/index.wasm
 
