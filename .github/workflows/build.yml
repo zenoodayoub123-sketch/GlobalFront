@@ -34,6 +34,11 @@ jobs:
           unzip -q -j templates.tpz 'templates/web_nothreads_*' -d ~/engine/templates
           rm godot.zip templates.tpz
 
+      - name: Arabic font
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq fonts-noto-core
+          cp "$(find /usr/share/fonts -name 'NotoSansArabic-Regular.ttf' | head -1)" font.ttf
+
       - name: Export web
         run: |
           dir=~/.local/share/godot/export_templates/$GODOT.stable
