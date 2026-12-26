@@ -9,11 +9,19 @@ const TYPES := {
 	"mine": {"name": "منجم", "money": 200, "metal": 0, "power": -5, "time": 8.0, "size": 5.0, "height": 2.0, "color": Color(0.55, 0.4, 0.3)},
 	"barracks": {"name": "ثكنة", "money": 200, "metal": 80, "power": -5, "time": 8.0, "size": 6.0, "height": 2.5, "color": Color(0.3, 0.65, 0.55)},
 	"factory": {"name": "مصنع", "money": 350, "metal": 150, "power": -10, "time": 12.0, "size": 7.0, "height": 3.5, "color": Color(0.5, 0.45, 0.8)},
+	"airfield": {"name": "مطار", "money": 400, "metal": 200, "power": -10, "time": 14.0, "size": 8.0, "height": 0.6, "color": Color(0.5, 0.55, 0.6)},
+	"turret": {"name": "برج دفاع", "money": 200, "metal": 100, "power": -5, "time": 7.0, "size": 3.0, "height": 2.0, "color": Color(0.3, 0.45, 0.8)},
+	"bank": {"name": "بنك", "money": 300, "metal": 50, "power": -5, "time": 10.0, "size": 5.0, "height": 2.0, "color": Color(0.85, 0.85, 0.8)},
+	"lab": {"name": "مختبر", "money": 500, "metal": 250, "power": -10, "time": 15.0, "size": 6.0, "height": 2.0, "color": Color(0.7, 0.75, 0.85)},
 }
 const PRODUCTS := {
-	"soldier": {"name": "جندي", "from": "hq", "money": 60, "metal": 0, "time": 4.0},
-	"rocket": {"name": "صاروخي", "from": "barracks", "money": 100, "metal": 20, "time": 6.0},
-	"tank": {"name": "دبابة", "from": "factory", "money": 200, "metal": 80, "time": 9.0},
+	"soldier": {"name": "جندي", "from": "hq", "money": 60, "metal": 0, "time": 3.0},
+	"rocket": {"name": "صاروخي", "from": "barracks", "money": 100, "metal": 20, "time": 5.0},
+	"tank": {"name": "دبابة", "from": "factory", "money": 200, "metal": 80, "time": 8.0},
+	"artillery": {"name": "مدفعية", "from": "factory", "money": 350, "metal": 150, "time": 10.0},
+	"heavy": {"name": "ثقيلة", "from": "factory", "money": 450, "metal": 200, "time": 14.0},
+	"drone": {"name": "مسيّرة", "from": "airfield", "money": 150, "metal": 50, "time": 6.0},
+	"plane": {"name": "طائرة", "from": "airfield", "money": 500, "metal": 200, "time": 15.0},
 }
 const HQ_POSITION := Vector3(-85, 0, 85)
 const DEPOSITS: Array[Vector3] = [Vector3(-88, 0, -60), Vector3(88, 0, 60)]
@@ -44,10 +52,11 @@ func _ready() -> void:
 		var turret = _add_block(at, 3.0, 2.0, Color(0.8, 0.3, 0.25), 1, 250.0)
 		turret.damage = 10.0
 		Models.building(turret, "turret", 2.0)
-	for i in 8:
-		army.spawn("soldier", 1, Vector3(62 + i * 3, 0.2, -60))
-	for i in 5:
-		army.spawn("tank", 1, Vector3(66 + i * 4, 0.2, -76))
+	var strength := clampi(int(World.enemy_power / 4.0) + 4, 4, 14)
+	for i in strength:
+		army.spawn("soldier" if i % 4 else "rocket", 1, Vector3(62 + i * 3, 0.2, -60))
+	for i in strength / 2:
+		army.spawn("heavy" if i == 4 else "tank", 1, Vector3(66 + i * 4, 0.2, -76))
 	var ui := CanvasLayer.new()
 	add_child(ui)
 	info = _label(ui, "")
@@ -111,19 +120,25 @@ func _process(delta: float) -> void:
 		_cancel()
 	money += 5.0 * delta
 	for item in list:
-		if item.get("making", "") != "":
-			message = "جاري تدريب %s... %d" % [PRODUCTS[item.making].name, ceili(item.timer)]
+		if not item.get("queue", []).is_empty():
+			var kind: String = item.queue[0]
 			item.timer -= delta
+			message = "تدريب %s... %d (بالانتظار %d)" % [PRODUCTS[kind].name, ceili(item.timer), item.queue.size() - 1]
 			if item.timer <= 0.0:
-				var out: Vector3 = item.position + Vector3(randf_range(-2.0, 2.0), 0.2, -item.size / 2.0 - 2.0)
-				army.spawn(item.making, 0, out)
-				message = "%s جاهز" % PRODUCTS[item.making].name
-				item.making = ""
+				var out: Vector3 = item.position + Vector3(randf_range(-3.0, 3.0), 0.2, -item.size / 2.0 - 2.0)
+				army.spawn(kind, 0, out)
+				item.queue.pop_front()
+				if not item.queue.is_empty():
+					item.timer = PRODUCTS[item.queue[0]].time
 		if item.left > 0.0:
 			item.left -= delta
 			var progress: float = clampf(1.0 - item.left / TYPES[item.type].time, 0.1, 1.0)
 			item.node.scale.y = progress
 			item.node.position.y = item.base + TYPES[item.type].height * progress / 2.0
+		elif item.type == "bank":
+			money += 5.0 * delta
+		elif item.type == "turret":
+			item.node.damage = 12.0
 		elif item.type == "mine":
 			metal += 4.0 * delta
 	if placing != "":
@@ -132,8 +147,8 @@ func _process(delta: float) -> void:
 
 func _layout() -> void:
 	var screen := get_viewport().get_visible_rect().size
-	var height := screen.y * 0.13
-	var font := int(screen.y / 30.0)
+	var height := screen.y * 0.11
+	var font := int(screen.y / 36.0)
 	var keys := buttons.keys()
 	for i in keys.size():
 		var product := PRODUCTS.has(keys[i])
@@ -200,8 +215,8 @@ func _error(at: Vector3) -> String:
 	if placing == "mine":
 		if not DEPOSITS.any(func(d): return Vector2(d.x - at.x, d.z - at.z).length() < 1.0):
 			return "المنجم يوضع على المربع الأصفر"
-	elif Vector2(at.x - HQ_POSITION.x, at.z - HQ_POSITION.z).length() > 40.0 or at.z - half < 5.0 or absf(at.x) + half > 120.0 or absf(at.z) + half > 120.0:
-		return "بعيد عن مركز القيادة أو خارج الخريطة"
+	elif not list.any(func(it): return Vector2(at.x - it.position.x, at.z - it.position.z).length() < 30.0) or at.z - half < 5.0 or absf(at.x) + half > 120.0 or absf(at.z) + half > 120.0:
+		return "ابنِ قرب مبانيك وفي ضفتك"
 	for item in list:
 		var gap: float = (type.size + item.size) / 2.0
 		if not is_same(item, moving) and absf(at.x - item.position.x) < gap and absf(at.z - item.position.z) < gap:
@@ -239,17 +254,27 @@ func _confirm() -> void:
 
 func _train(kind: String) -> void:
 	var product: Dictionary = PRODUCTS[kind]
+	if kind == "heavy" and not list.any(func(it): return it.type == "lab" and it.left <= 0.0):
+		message = "الدبابة الثقيلة تحتاج مختبراً"
+		return
 	if money < product.money or metal < product.metal:
 		message = "الموارد لا تكفي"
 		return
+	var best = null
 	for item in list:
-		if item.type == product.from and item.left <= 0.0 and item.get("making", "") == "":
-			money -= product.money
-			metal -= product.metal
-			item.making = kind
-			item.timer = product.time
-			return
-	message = "تحتاج %s غير مشغول" % ("مركز قيادة" if product.from == "hq" else TYPES[product.from].name)
+		if item.type == product.from and item.left <= 0.0:
+			if not item.has("queue"):
+				item.queue = []
+			if item.queue.size() < 5 and (best == null or item.queue.size() < best.queue.size()):
+				best = item
+	if best == null:
+		message = "تحتاج %s (أو الطابور ممتلئ)" % ("مركز قيادة" if product.from == "hq" else TYPES[product.from].name)
+		return
+	money -= product.money
+	metal -= product.metal
+	if best.queue.is_empty():
+		best.timer = product.time
+	best.queue.append(kind)
 
 func _action(index: int) -> void:
 	if placing != "":

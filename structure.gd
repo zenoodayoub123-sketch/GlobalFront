@@ -7,6 +7,8 @@ var max_hp := 300.0
 var hp := 300.0
 var radius := 3.0
 var damage := 0.0
+var air := false
+var anti_air := true
 var cooldown := 0.0
 var bar: MeshInstance3D
 

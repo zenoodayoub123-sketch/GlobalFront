@@ -23,7 +23,7 @@ static func distance(a: Node3D, b: Node3D) -> float:
 static func nearest(from: Node3D, reach: float) -> Node3D:
 	var best: Node3D = null
 	for other in from.get_tree().get_nodes_in_group("combat"):
-		if other.team != from.team:
+		if other.team != from.team and (from.anti_air or not other.air):
 			var d := distance(from, other)
 			if d <= reach:
 				best = other

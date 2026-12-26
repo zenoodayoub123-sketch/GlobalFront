@@ -32,7 +32,7 @@ func handle_tap(screen: Vector2) -> bool:
 	return true
 
 func _process(delta: float) -> void:
-	label.text = "v12  %s\nالموجة %d بعد %d" % [LEVELS[level].name, wave + 1, int(timer)]
+	label.text = "v13  %s\nالموجة %d بعد %d" % [LEVELS[level].name, wave + 1, int(timer)]
 	var screen := get_viewport().get_visible_rect().size
 	label.add_theme_font_size_override("font_size", int(screen.y / 30.0))
 	label.size = Vector2(screen.y * 0.45, screen.y * 0.12)
@@ -46,23 +46,31 @@ func _process(delta: float) -> void:
 		_send_wave()
 
 func _send_wave() -> void:
-	var target = null
+	var targets: Array = []
+	var hq = null
 	var enemies := 0
 	for node in get_tree().get_nodes_in_group("combat"):
 		if node.team == 1 and "kind" in node:
 			enemies += 1
 	for item in builder.list:
-		if item.type == "hq" and is_instance_valid(item.node):
-			target = item.node
-	if target == null:
+		if is_instance_valid(item.node):
+			targets.append(item.node)
+			if item.type == "hq":
+				hq = item.node
+	if hq == null:
 		return
+	var goal = hq if wave % 2 == 0 else targets.pick_random()
+	var pool := ["soldier", "soldier", "tank"]
+	if wave > 1:
+		pool.append("rocket")
+	if wave > 2:
+		pool.append_array(["artillery", "drone"])
+	if wave > 4:
+		pool.append_array(["heavy", "plane"])
 	var count := mini(3 + wave * 2, 45 - enemies)
 	for i in count:
-		var kind := "soldier"
-		if i % 3 == 2:
-			kind = "tank"
-		elif i % 3 == 1 and wave > 1:
-			kind = "rocket"
 		var at := Vector3(70 + (i % 6) * 3, 0.2, -92 + int(i / 6.0) * 3)
-		army.spawn(kind, 1, at).attack(target)
+		var unit = army.spawn(pool[i % pool.size()], 1, at)
+		unit.hunter = true
+		unit.attack(goal)
 	builder.message = "العدو يهاجم!"

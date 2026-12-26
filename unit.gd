@@ -3,11 +3,18 @@ extends Node3D
 const Combat = preload("res://combat.gd")
 const Models = preload("res://models.gd")
 const STATS := {
-	"soldier": {"hp": 40.0, "damage": 5.0, "reload": 0.7, "range": 7.0, "speed": 10.0, "size": Vector3(0.7, 1.4, 0.7)},
-	"rocket": {"hp": 35.0, "damage": 8.0, "reload": 1.2, "range": 8.0, "speed": 9.0, "size": Vector3(0.7, 1.4, 1.2)},
-	"tank": {"hp": 150.0, "damage": 18.0, "reload": 1.4, "range": 9.0, "speed": 12.0, "size": Vector3(1.6, 0.9, 2.2)},
+	"soldier": {"hp": 40.0, "damage": 5.0, "reload": 0.7, "range": 7.0, "speed": 10.0, "aa": true},
+	"rocket": {"hp": 35.0, "damage": 8.0, "reload": 1.2, "range": 9.0, "speed": 9.0, "aa": true},
+	"tank": {"hp": 150.0, "damage": 18.0, "reload": 1.4, "range": 9.0, "speed": 12.0},
+	"heavy": {"hp": 380.0, "damage": 40.0, "reload": 1.8, "range": 10.0, "speed": 8.0},
+	"artillery": {"hp": 70.0, "damage": 50.0, "reload": 3.5, "range": 20.0, "speed": 7.0},
+	"drone": {"hp": 45.0, "damage": 7.0, "reload": 0.5, "range": 9.0, "speed": 20.0, "aa": true, "air": true},
+	"plane": {"hp": 110.0, "damage": 45.0, "reload": 2.0, "range": 12.0, "speed": 28.0, "aa": true, "air": true},
 }
 
+var air := false
+var anti_air := false
+var hunter := false  # enemy attackers keep looking for targets
 var kind := "tank"
 var team := 0
 var hp := 1.0
@@ -22,6 +29,10 @@ var bar: MeshInstance3D
 func _ready() -> void:
 	add_to_group("combat")
 	hp = STATS[kind].hp
+	air = STATS[kind].get("air", false)
+	anti_air = STATS[kind].get("aa", false)
+	if air:
+		position.y = 8.0
 	var disc := CylinderMesh.new()
 	disc.top_radius = 1.4
 	disc.bottom_radius = 1.4
@@ -60,6 +71,10 @@ func attack(enemy: Node3D) -> void:
 
 # The river can only be crossed on the two bridges (x = -26 and x = 26)
 func _route(at: Vector3) -> void:
+	if air:
+		path.clear()
+		path.append(Vector3(clampf(at.x, -119.0, 119.0), 0, clampf(at.z, -119.0, 119.0)))
+		return
 	at.x = clampf(at.x, -119.0, 119.0)
 	at.z = clampf(at.z, -119.0, 119.0)
 	if absf(at.z) < 5.0 and absf(absf(at.x) - 63.0) >= 3.0:
@@ -84,6 +99,8 @@ func _process(delta: float) -> void:
 	repath -= delta
 	var stats: Dictionary = STATS[kind]
 	var enemy = null
+	if is_instance_valid(target) and target.air and not anti_air:
+		target = null
 	if is_instance_valid(target) and target.hp > 0.0:
 		if Combat.distance(self, target) <= stats.range:
 			path.clear()
@@ -95,10 +112,12 @@ func _process(delta: float) -> void:
 		target = null
 	if not is_instance_valid(target) and team == 0 and path.is_empty():
 		target = Combat.nearest(self, 16.0)
+	if hunter and not is_instance_valid(target):
+		target = Combat.nearest(self, 1000.0)
 	if enemy == null and cooldown <= 0.0:
 		enemy = Combat.nearest(self, stats.range)
 	if enemy != null and cooldown <= 0.0:
-		var bonus := 3.0 if kind == "rocket" and "kind" in enemy and enemy.kind == "tank" else 1.0
+		var bonus := 3.0 if kind == "rocket" and "kind" in enemy and enemy.kind in ["tank", "heavy"] else 1.0
 		Combat.shoot(self, enemy, stats.damage * bonus)
 		cooldown = stats.reload
 	if path.is_empty() or (team == 1 and cooldown > 0.0):
@@ -108,6 +127,6 @@ func _process(delta: float) -> void:
 	if flat.distance_to(next) > 0.01:
 		rotation.y = atan2(flat.x - next.x, flat.z - next.z)
 	flat = flat.move_toward(next, stats.speed * delta)
-	position = Vector3(flat.x, 0.35 if absf(flat.z) < 5.0 else 0.2, flat.z)
+	position = Vector3(flat.x, 8.0 if air else 0.35 if absf(flat.z) < 5.0 else 0.2, flat.z)
 	if flat.distance_to(next) < 0.05:
 		path.remove_at(0)

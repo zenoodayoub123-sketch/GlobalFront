@@ -10,6 +10,7 @@ static var mine := ""
 static var owned := []
 static var target := ""  # set while a battle is being played
 static var report := ""
+static var enemy_power := 10.0
 
 var countries := {}  # code -> {name, rings, nodes, power}
 var chosen := ""
@@ -129,7 +130,7 @@ func _process(delta: float) -> void:
 			save()
 	var screen := get_viewport().get_visible_rect().size
 	var font := int(screen.y / 30.0)
-	var text := "v12  اختر دولتك" if mine == "" else "v12  دولك: %d  القوة: %d  المال: %d" % [owned.size(), int(_strength()), int(money)]
+	var text := "v13  اختر دولتك" if mine == "" else "v12  دولك: %d  القوة: %d  المال: %d" % [owned.size(), int(_strength()), int(money)]
 	if chosen != "":
 		text += "\n%s  (قوتها %d)" % [countries[chosen].name, ceili(_power(chosen))]
 	info.text = text + ("\n" + report if report != "" else "")
@@ -152,9 +153,15 @@ func _process(delta: float) -> void:
 		if i < actions.size():
 			var cost: int = COSTS.get(actions[i], 0)
 			buttons[i].text = LABELS[actions[i]] + ("\n%d$" % cost if cost > 0 else "")
+			if actions[i] in ["auto", "sea", "air"]:
+				buttons[i].text += "  فوز %d%%" % int(_chance(actions[i]) * 100.0)
 		buttons[i].add_theme_font_size_override("font_size", font)
 		buttons[i].size = Vector2(screen.x * 0.3, screen.y * 0.14)
 		buttons[i].position = Vector2(screen.x * (0.02 + 0.33 * i), screen.y * 0.84)
+
+func _chance(action: String) -> float:
+	var attack: float = _strength() * {"auto": 1.0, "sea": 0.7, "air": 0.85}[action]
+	return attack / (attack + _power(chosen))
 
 func _press_button(index: int) -> void:
 	var action: String = actions[index]
@@ -173,6 +180,7 @@ func _press_button(index: int) -> void:
 		return
 	elif action == "play":
 		target = chosen
+		enemy_power = _power(chosen)
 		save()
 		get_tree().reload_current_scene()
 		return
@@ -183,10 +191,12 @@ func _press_button(index: int) -> void:
 	else:
 		money -= cost
 		# landing troops is harder than attacking a neighbour
-		var attack: float = _strength() * {"auto": 1.0, "sea": 0.7, "air": 0.85}[action]
-		var won: bool = randf() < attack / (attack + _power(chosen))
+		var won: bool = randf() < _chance(action)
 		target = chosen
 		finish(won)
+		if not won:
+			money = maxf(money - 100.0, 0.0)
+			report = "فشل الهجوم وخسرت 100$ إضافية"
 	save()
 	_paint()
 
