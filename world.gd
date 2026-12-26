@@ -1,6 +1,11 @@
 extends Node2D
 
 const SAVE := "user://world.json"
+const COSTS := {"auto": 100, "sea": 200, "air": 350, "missile": 150}
+const LABELS := {"claim": "هذه دولتي", "reset": "لعبة جديدة", "play": "هجوم", "auto": "حسم تلقائي", "sea": "غزو بحري", "air": "غزو جوي", "missile": "صواريخ"}
+const LANDLOCKED := "AFG AND ARM AUT AZE BLR BTN BOL BWA BFA BDI CAF TCD CZE SWZ ETH HUN KAZ KOS KGZ LAO LSO LIE LUX MWI MLI MDA MNG NPL NER MKD PRY RWA SMR SRB SVK SDS CHE TJK TKM UGA UZB ZMB ZWE"
+static var money := 500.0
+static var hits := {}  # missile strikes received by each country
 static var mine := ""
 static var owned := []
 static var target := ""  # set while a battle is being played
@@ -8,6 +13,9 @@ static var report := ""
 
 var countries := {}  # code -> {name, rings, nodes, power}
 var chosen := ""
+var near := false
+var actions: Array = []
+var save_timer := 0.0
 var camera: Camera2D
 var info: Label
 var buttons: Array = []
@@ -16,7 +24,7 @@ var start := Vector2.ZERO
 var moved := false
 
 static func save() -> void:
-	FileAccess.open(SAVE, FileAccess.WRITE).store_string(JSON.stringify({"mine": mine, "owned": owned}))
+	FileAccess.open(SAVE, FileAccess.WRITE).store_string(JSON.stringify({"mine": mine, "owned": owned, "money": money, "hits": hits}))
 
 static func finish(won: bool) -> void:
 	if won and not owned.has(target):
@@ -32,13 +40,15 @@ func _ready() -> void:
 		if data:
 			mine = data.mine
 			owned = data.owned
+			money = data.get("money", 500.0)
+			hits = data.get("hits", {})
 	camera = Camera2D.new()
 	camera.position = Vector2(300, -250)
 	add_child(camera)
 	_load()
 	var ui := CanvasLayer.new()
 	add_child(ui)
-	for i in 3:
+	for i in 4:
 		var label := Label.new()
 		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -103,53 +113,85 @@ func _strength() -> float:
 		total += countries[code].power
 	return total
 
-func _process(_delta: float) -> void:
+# Missile strikes weaken a country
+func _power(code: String) -> float:
+	return countries[code].power * pow(0.75, hits.get(code, 0))
+
+func _has_coast() -> bool:
+	return owned.any(func(code): return not LANDLOCKED.contains(code))
+
+func _process(delta: float) -> void:
+	if mine != "":
+		money += (5.0 + _strength() * 0.2) * delta
+		save_timer += delta
+		if save_timer > 10.0:
+			save_timer = 0.0
+			save()
 	var screen := get_viewport().get_visible_rect().size
 	var font := int(screen.y / 30.0)
-	var text := "v10  اختر دولتك" if mine == "" else "v10  دولك: %d  القوة: %d" % [owned.size(), int(_strength())]
+	var text := "v11  اختر دولتك" if mine == "" else "v11  دولك: %d  القوة: %d  المال: %d" % [owned.size(), int(_strength()), int(money)]
 	if chosen != "":
-		text += "\n%s  (قوتها %d)" % [countries[chosen].name, int(countries[chosen].power)]
+		text += "\n%s  (قوتها %d)" % [countries[chosen].name, ceili(_power(chosen))]
 	info.text = text + ("\n" + report if report != "" else "")
 	info.add_theme_font_size_override("font_size", font)
 	info.position = Vector2(10, 10)
-	var names := ["", ""]
+	actions = []
 	if chosen != "" and mine == "":
-		names = ["هذه دولتي", ""]
-	elif chosen == mine and mine != "":
-		names = ["", "لعبة جديدة"]
+		actions = ["claim"]
+	elif chosen != "" and chosen == mine:
+		actions = ["reset"]
 	elif chosen != "" and not owned.has(chosen):
-		names = ["هجوم", "حسم تلقائي"]
-	for i in 2:
-		buttons[i].text = names[i]
-		buttons[i].visible = names[i] != ""
+		if near:
+			actions = ["play", "auto", "missile"]
+		else:
+			if _has_coast() and not LANDLOCKED.contains(chosen):
+				actions.append("sea")
+			actions.append_array(["air", "missile"])
+	for i in 3:
+		buttons[i].visible = i < actions.size()
+		if i < actions.size():
+			var cost: int = COSTS.get(actions[i], 0)
+			buttons[i].text = LABELS[actions[i]] + ("\n%d$" % cost if cost > 0 else "")
 		buttons[i].add_theme_font_size_override("font_size", font)
 		buttons[i].size = Vector2(screen.x * 0.3, screen.y * 0.14)
-		buttons[i].position = Vector2(screen.x * (0.18 + 0.34 * i), screen.y * 0.84)
+		buttons[i].position = Vector2(screen.x * (0.02 + 0.33 * i), screen.y * 0.84)
 
 func _press_button(index: int) -> void:
-	if mine == "":
+	var action: String = actions[index]
+	var cost: int = COSTS.get(action, 0)
+	if action == "claim":
 		mine = chosen
 		owned = [chosen]
-		save()
-	elif chosen == mine:
+	elif action == "reset":
 		mine = ""
 		owned = []
 		chosen = ""
-		save()
-	elif not _near(chosen):
-		report = "الدولة بعيدة: سيطر على دولة أقرب أولاً"
-	elif index == 0:
+		money = 500.0
+		hits = {}
+	elif money < cost:
+		report = "المال لا يكفي"
+		return
+	elif action == "play":
 		target = chosen
+		save()
 		get_tree().reload_current_scene()
+		return
+	elif action == "missile":
+		money -= cost
+		hits[chosen] = mini(hits.get(chosen, 0) + 1, 5)
+		report = "أصابت الصواريخ الهدف وأضعفته"
 	else:
-		var a := _strength()
-		var won: bool = randf() < a / (a + countries[chosen].power)
+		money -= cost
+		# landing troops is harder than attacking a neighbour
+		var attack: float = _strength() * {"auto": 1.0, "sea": 0.7, "air": 0.85}[action]
+		var won: bool = randf() < attack / (attack + _power(chosen))
 		target = chosen
 		finish(won)
+	save()
 	_paint()
 
 func _tap(screen: Vector2) -> void:
-	for i in 2:
+	for i in 3:
 		if buttons[i].visible and buttons[i].get_global_rect().has_point(screen):
 			_press_button(i)
 			return
@@ -160,6 +202,7 @@ func _tap(screen: Vector2) -> void:
 		for ring in countries[code].rings:
 			if Geometry2D.is_point_in_polygon(at, ring):
 				chosen = code
+	near = chosen != "" and mine != "" and not owned.has(chosen) and _near(chosen)
 	_paint()
 
 func _zoom(factor: float) -> void:
