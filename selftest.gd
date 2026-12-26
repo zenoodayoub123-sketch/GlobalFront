@@ -14,14 +14,16 @@ func _ready() -> void:
 	builder.money = 99999.0
 	builder.metal = 99999.0
 	var spot := 0
-	for key in Buildings.TYPES:
+	# three power plants first, so every other building has enough power
+	for key in ["power", "power"] + Buildings.TYPES.keys():
 		builder._start(key, Vector2(500, 300))
 		builder.ghost.position = Buildings.DEPOSITS[0] if key == "mine" else Vector3(-104 + (spot % 4) * 13, 0, 66 - int(spot / 4.0) * 13)
 		builder._confirm()
-		spot += 1
-	for item in builder.list:
+		# finish construction at once
+		var item: Dictionary = builder.list.back()
 		if item.type != "hq":
-			item.left = 0.001
+			item.left = 0.0
+		spot += 1
 	await get_tree().create_timer(1.0).timeout
 	for key in Buildings.PRODUCTS:
 		builder._train(key)
