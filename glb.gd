@@ -28,9 +28,19 @@ static func add(node: Node3D, kind: String, team_color: Color) -> bool:
 		cache[key] = _load(info)
 	if cache[key] == null:
 		return false
+	var model: Array = cache[key]
 	var body := MeshInstance3D.new()
-	body.mesh = cache[key]
+	body.name = "Body"
+	body.mesh = model[0]
 	node.add_child(body)
+	var top: float = body.mesh.get_aabb().end.y
+	if model[1] != null:
+		var turret := MeshInstance3D.new()
+		turret.name = "Turret"
+		turret.mesh = model[1]
+		turret.position = model[2]
+		node.add_child(turret)
+		top = maxf(top, turret.position.y + turret.mesh.get_aabb().end.y)
 	# team mark, so the two armies are easy to tell apart
 	var mark := MeshInstance3D.new()
 	var mesh := BoxMesh.new()
@@ -40,12 +50,12 @@ static func add(node: Node3D, kind: String, team_color: Color) -> bool:
 	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	mesh.material = material
 	mark.mesh = mesh
-	mark.position.y = body.mesh.get_aabb().end.y + 0.25
+	mark.position.y = top + 0.25
 	node.add_child(mark)
 	return true
 
 # Joins the many parts of a model into one mesh, so phones can draw a whole army
-static func _load(info: Array) -> ArrayMesh:
+static func _load(info: Array):
 	var scene := load(info[0]) as PackedScene
 	if scene == null:
 		return null
@@ -73,16 +83,30 @@ static func _load(info: Array) -> ArrayMesh:
 	var fit := Transform3D(Basis(Vector3.UP, deg_to_rad(turn)).scaled(Vector3.ONE * size), Vector3.ZERO)
 	fit = fit * Transform3D(Basis(), -Vector3(center.x, bounds.position.y, center.z))
 	var tools := {}
+	var turret_tools := {}
+	var pivot := Vector3.ZERO
 	for part in parts:
 		var item: MeshInstance3D = part[0]
+		var group: Dictionary = tools
+		var shift := Transform3D()
+		if String(item.name).begins_with("Turret"):
+			group = turret_tools
+			pivot = fit * part[1].origin
+			shift.origin = -pivot
 		for i in item.mesh.get_surface_count():
 			var material: Material = item.get_active_material(i)
-			if not tools.has(material):
-				tools[material] = SurfaceTool.new()
-			tools[material].append_from(item.mesh, i, fit * part[1])
-	var result := ArrayMesh.new()
-	for material in tools:
-		tools[material].commit(result)
-		result.surface_set_material(result.get_surface_count() - 1, material)
+			if not group.has(material):
+				group[material] = SurfaceTool.new()
+			group[material].append_from(item.mesh, i, shift * fit * part[1])
+	var result := [_commit(tools), _commit(turret_tools), pivot]
 	root.free()
 	return result
+
+static func _commit(tools: Dictionary):
+	if tools.is_empty():
+		return null
+	var mesh := ArrayMesh.new()
+	for material in tools:
+		tools[material].commit(mesh)
+		mesh.surface_set_material(mesh.get_surface_count() - 1, material)
+	return mesh

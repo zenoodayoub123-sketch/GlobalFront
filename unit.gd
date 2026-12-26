@@ -2,6 +2,7 @@ extends Node3D
 
 const Combat = preload("res://combat.gd")
 const Models = preload("res://models.gd")
+const Fx = preload("res://fx.gd")
 const STATS := {
 	"soldier": {"hp": 40.0, "damage": 5.0, "reload": 0.7, "range": 7.0, "speed": 10.0, "aa": true},
 	"rocket": {"hp": 35.0, "damage": 8.0, "reload": 1.2, "range": 9.0, "speed": 9.0, "aa": true},
@@ -26,6 +27,9 @@ var target = null
 var path: Array[Vector3] = []
 var ring: MeshInstance3D
 var bar: MeshInstance3D
+var turret: Node3D
+var aim := Vector3.ZERO
+var aim_time := 0.0
 
 func _ready() -> void:
 	add_to_group("combat")
@@ -44,6 +48,7 @@ func _ready() -> void:
 	if kind == "rocket":
 		color = color.darkened(0.35)
 	Models.unit(self, kind, color)
+	turret = get_node_or_null("Turret")
 	bar = Combat.health_bar(self, 2.4, team)
 
 func _part(mesh: PrimitiveMesh, y: float, color: Color) -> MeshInstance3D:
@@ -60,6 +65,8 @@ func take_damage(amount: float) -> void:
 	if hp <= 0.0:
 		remove_from_group("combat")
 		Combat.explode(get_parent(), position, radius)
+		if not air:
+			Fx.wreck(self)
 		queue_free()
 
 func move_to(at: Vector3) -> void:
@@ -125,6 +132,14 @@ func _process(delta: float) -> void:
 		var bonus := 3.0 if kind == "rocket" and "kind" in enemy and enemy.kind in ["tank", "heavy"] else 1.0
 		Combat.shoot(self, enemy, stats.damage * bonus)
 		cooldown = stats.reload
+		aim = enemy.position
+		aim_time = 2.0
+	if turret != null:
+		aim_time -= delta
+		var angle := 0.0
+		if aim_time > 0.0:
+			angle = atan2(position.x - aim.x, position.z - aim.z) - rotation.y
+		turret.rotation.y = rotate_toward(turret.rotation.y, angle, 4.0 * delta)
 	if path.is_empty() or (team == 1 and cooldown > 0.0):
 		return
 	var flat := Vector3(position.x, 0, position.z)

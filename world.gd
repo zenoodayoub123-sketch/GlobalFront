@@ -140,7 +140,7 @@ func _process(delta: float) -> void:
 			save()
 	var screen := get_viewport().get_visible_rect().size
 	var font := int(screen.y / 30.0)
-	var text := "v20  اختر دولتك" if mine == "" else "v20  دولك: %d  القوة: %d  المال: %d" % [owned.size(), int(_strength()), int(money)]
+	var text := "v21  اختر دولتك" if mine == "" else "v21  دولك: %d  القوة: %d  المال: %d" % [owned.size(), int(_strength()), int(money)]
 	if chosen != "":
 		text += "\n%s  (قوتها %d)  دبابتها %s" % [countries[chosen].name, ceili(_power(chosen)), Factions.tank_name(chosen)]
 	info.text = text + ("\n" + report if report != "" else "")

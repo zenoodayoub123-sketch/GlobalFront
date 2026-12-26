@@ -1,9 +1,10 @@
 extends RefCounted
 
 const Sfx = preload("res://sfx.gd")
+const Fx = preload("res://fx.gd")
 
 static var tracer: BoxMesh
-static var fire: StandardMaterial3D
+static var shell: BoxMesh
 
 static func material(color: Color, unshaded := false) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
@@ -38,31 +39,55 @@ static func nearest(from: Node3D, reach: float) -> Node3D:
 static func shoot(from: Node3D, to: Node3D, damage: float) -> void:
 	var a := from.position + Vector3(0, 1.2, 0)
 	var b := to.position + Vector3(0, 0.8, 0)
+	var parent := from.get_parent()
+	var kind = from.get("kind")
+	Sfx.play(parent, "shot")
+	if kind in ["tank", "heavy", "artillery"]:
+		_fire_shell(parent, a + (b - a).normalized() * 2.2, b, to, damage, from.team, kind == "artillery")
+		return
 	if tracer == null:
 		tracer = BoxMesh.new()
 		tracer.size = Vector3(0.12, 0.12, 1.0)
 		tracer.material = material(Color(1.0, 0.9, 0.4), true)
 	var line := MeshInstance3D.new()
 	line.mesh = tracer
-	from.get_parent().add_child(line)
+	parent.add_child(line)
 	line.look_at_from_position((a + b) / 2.0, b)
 	line.scale.z = maxf(a.distance_to(b), 0.1)
 	from.get_tree().create_timer(0.08).timeout.connect(line.queue_free)
-	Sfx.play(from.get_parent(), "shot")
 	to.take_damage(damage)
 
+# The damage lands when the shell arrives. Artillery flies in an arc and hurts an area.
+static func _fire_shell(parent: Node, a: Vector3, b: Vector3, to: Node3D, damage: float, team: int, arc: bool) -> void:
+	if shell == null:
+		shell = BoxMesh.new()
+		shell.size = Vector3(0.22, 0.22, 0.9)
+		shell.material = material(Color(1.0, 0.75, 0.25), true)
+	var node := MeshInstance3D.new()
+	node.mesh = shell
+	parent.add_child(node)
+	node.look_at_from_position(a, b)
+	Fx.muzzle(parent, a)
+	var time := a.distance_to(b) / (22.0 if arc else 70.0)
+	var height := 7.0 if arc else 0.0
+	var victim := weakref(to)
+	var fly := func(t: float) -> void: node.position = a.lerp(b, t) + Vector3.UP * sin(t * PI) * height
+	var land := func() -> void:
+		node.queue_free()
+		Fx.impact(parent, b)
+		if arc:
+			Fx.explosion(parent, b, 1.0)
+			for other in parent.get_tree().get_nodes_in_group("combat"):
+				if other.team != team and not other.air and Vector2(other.position.x - b.x, other.position.z - b.z).length() - other.radius <= 4.0:
+					other.take_damage(damage)
+		else:
+			var target = victim.get_ref()
+			if target != null and target.hp > 0.0:
+				target.take_damage(damage)
+	var tween := node.create_tween()
+	tween.tween_method(fly, 0.0, 1.0, time)
+	tween.tween_callback(land)
+
 static func explode(parent: Node, at: Vector3, size: float) -> void:
-	var mesh := SphereMesh.new()
-	mesh.radius = size * 0.6
-	mesh.height = size * 1.2
-	if fire == null:
-		fire = material(Color(1.0, 0.55, 0.1), true)
-	mesh.material = fire
-	var ball := MeshInstance3D.new()
-	ball.mesh = mesh
-	ball.position = at
-	parent.add_child(ball)
 	Sfx.play(parent, "boom")
-	var tween := ball.create_tween()
-	tween.tween_property(ball, "scale", Vector3.ONE * 2.5, 0.25)
-	tween.tween_callback(ball.queue_free)
+	Fx.explosion(parent, at + Vector3(0, 0.6, 0), size)
