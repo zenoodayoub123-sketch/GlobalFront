@@ -39,6 +39,9 @@ jobs:
           sudo apt-get update -qq && sudo apt-get install -y -qq fonts-noto-core
           cp "$(find /usr/share/fonts -name 'NotoSansArabic-Regular.ttf' | head -1)" font.ttf
 
+      - name: World map data
+        run: curl -fL -o world.geojson https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_110m_admin_0_countries.geojson
+
       - name: Export web
         run: |
           dir=~/.local/share/godot/export_templates/$GODOT.stable
